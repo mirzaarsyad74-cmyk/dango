@@ -28,14 +28,30 @@ class NodeService : Service() {
         const val NOTIFICATION_ID = 1
         const val DANGO_PACKAGE = "@serifpersia/dango"
         const val ACTION_STOP = "com.serifpersia.dango.STOP"
+        const val ACTION_RESTART = "com.serifpersia.dango.RESTART"
 
         private const val DEFAULT_PORT = 3000
         private const val SHUTDOWN_TIMEOUT_MS = 20_000L
+        private const val MAX_LOG_LINES = 200
 
         var isRunning = false
             private set
         var onStatusChange: ((Boolean) -> Unit)? = null
         var onLogLine: ((String) -> Unit)? = null
+
+        private val logLock = Any()
+        private val logBuffer = ArrayDeque<String>(MAX_LOG_LINES)
+
+        fun appendLog(line: String) {
+            synchronized(logLock) {
+                if (logBuffer.size >= MAX_LOG_LINES) {
+                    logBuffer.removeFirst()
+                }
+                logBuffer.addLast(line)
+            }
+        }
+
+        fun recentLogs(): List<String> = synchronized(logLock) { logBuffer.toList() }
 
         fun serverPort(context: Context): Int =
             File(File(context.filesDir, "data"), ".local/share/dango/.env")
@@ -80,6 +96,12 @@ class NodeService : Service() {
             context.startForegroundService(Intent(context, NodeService::class.java))
         }
 
+        fun restart(context: Context) {
+            context.startForegroundService(Intent(context, NodeService::class.java).apply {
+                action = ACTION_RESTART
+            })
+        }
+
         fun stop(context: Context) {
             try {
                 context.startService(Intent(context, NodeService::class.java).apply {
@@ -95,6 +117,8 @@ class NodeService : Service() {
 
     private var nodeProcess: Process? = null
     private var stopJob: Job? = null
+    private var restartJob: Job? = null
+    private var expectedStop = false
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
@@ -127,6 +151,7 @@ class NodeService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                expectedStop = true
                 if (stopJob?.isActive != true) {
                     Log.i(TAG, "Stop requested (startId=$startId)")
                     updateNotification("dango server is stopping...")
@@ -146,7 +171,25 @@ class NodeService : Service() {
                 }
                 return START_NOT_STICKY
             }
+            ACTION_RESTART -> {
+                if (restartJob?.isActive != true && stopJob?.isActive != true) {
+                    Log.i(TAG, "Restart requested (startId=$startId)")
+                    startForeground(NOTIFICATION_ID, buildNotification("dango server is restarting..."))
+                    restartJob = scope.launch {
+                        expectedStop = true
+                        try {
+                            withTimeoutOrNull(SHUTDOWN_TIMEOUT_MS) { requestShutdown() }
+                        } finally {
+                            stopNode()
+                        }
+                        expectedStop = false
+                        startDango()
+                    }
+                }
+                return START_STICKY
+            }
             else -> {
+                expectedStop = false
                 startForeground(NOTIFICATION_ID, buildNotification("dango server is starting..."))
                 if (!isRunning) {
                     scope.launch { startDango() }
@@ -277,7 +320,10 @@ class NodeService : Service() {
                 put("HOME", dataDir.absolutePath)
                 put("PATH", "$nativeLibDir:${payloadDir.absolutePath}/bin:/system/bin")
                 put("LD_LIBRARY_PATH", libDir.absolutePath)
+                val certFile = File(payloadDir, "etc/tls/cert.pem").absolutePath
                 put("OPENSSL_CONF", File(payloadDir, "etc/tls/openssl.cnf").absolutePath)
+                put("SSL_CERT_FILE", certFile)
+                put("NODE_EXTRA_CA_CERTS", certFile)
                 put("PREFIX", payloadDir.absolutePath)
                 put("npm_config_prefix", payloadDir.absolutePath)
                 put("NODE_PATH", File(payloadDir, "lib/node_modules").absolutePath)
@@ -293,11 +339,15 @@ class NodeService : Service() {
             while (nodeProcess?.isAlive == true) {
                 val line = reader.readLine() ?: break
                 Log.i(TAG, line)
+                appendLog(line)
                 onLogLine?.invoke(line)
             }
 
             val exitCode = nodeProcess?.waitFor() ?: -1
             Log.w(TAG, "Dango exited with code $exitCode")
+            if (!expectedStop && exitCode != 0) {
+                updateNotification("dango stopped unexpectedly (code $exitCode)")
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start dango", e)
         } finally {
@@ -310,8 +360,9 @@ class NodeService : Service() {
         for (i in 1..120) {
             if (!isRunning) return
             if (isHealthy(healthUrl(this))) {
-                Log.i(TAG, "Server healthy on port ${serverPort(this)}")
-                updateNotification("dango server is running")
+                val port = serverPort(this)
+                Log.i(TAG, "Server healthy on port $port")
+                updateNotification("Running on :$port")
                 return
             }
             delay(1000)
@@ -355,11 +406,18 @@ class NodeService : Service() {
             Intent(this, NodeService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val restartIntent = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, NodeService::class.java).setAction(ACTION_RESTART),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("dango")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_menu_send)
             .setContentIntent(contentIntent)
+            .addAction(android.R.drawable.ic_menu_rotate, "Restart", restartIntent)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", stopIntent)
             .setOngoing(true)
             .build()

@@ -34,6 +34,7 @@ PACKAGES = [
     "nodejs",
     "libc++",
     "openssl",
+    "ca-certificates",
     "c-ares",
     "libicu",
     "libsqlite",

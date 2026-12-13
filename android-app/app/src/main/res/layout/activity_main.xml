@@ -3,7 +3,8 @@
     android:id="@+id/swipeRefreshLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0f0f0f">
+    android:background="#0B1622"
+    android:fitsSystemWindows="true">
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -19,13 +20,103 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="#000000"
-            android:visibility="gone" />
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/fullscreenHudText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:background="#CC0B1622"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="10dp"
+                android:textColor="#EDF1F5"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/verifyOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#0B1622"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="#151F2E"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="10dp">
+
+                <TextView
+                    android:id="@+id/verifyStatusText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:text="Complete verification, then tap Use Cookie"
+                    android:textColor="#EDF1F5"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/verifyUseCookieBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:backgroundTint="#3DB4F2"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="Use Cookie"
+                    android:textAllCaps="false"
+                    android:textStyle="bold"
+                    android:textColor="#0B1622"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/verifyOpenBrowserBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="6dp"
+                    android:backgroundTint="#1E2C3E"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="Browser"
+                    android:textAllCaps="false"
+                    android:textColor="#EDF1F5"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/verifyCloseBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="6dp"
+                    android:backgroundTint="#1E2C3E"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="Close"
+                    android:textAllCaps="false"
+                    android:textColor="#EDF1F5"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <WebView
+                android:id="@+id/verifyWebView"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/shutdownConfirmOverlay"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#EE0f0f0f"
+            android:background="#EE0B1622"
             android:clickable="true"
             android:gravity="center"
             android:orientation="vertical"
@@ -38,7 +129,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text=">"
-                android:textColor="#8b5cf6"
+                android:textColor="#3DB4F2"
                 android:textSize="42sp"
                 android:textStyle="bold" />
 
@@ -49,7 +140,7 @@
                 android:layout_marginTop="16dp"
                 android:gravity="center"
                 android:text="Shut down dango?"
-                android:textColor="#f3f4f6"
+                android:textColor="#EDF1F5"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
@@ -60,7 +151,7 @@
                 android:layout_marginTop="10dp"
                 android:gravity="center"
                 android:text="You swiped from the edge. Confirm to stop the server and return to setup."
-                android:textColor="#d1d5db"
+                android:textColor="#9FADBD"
                 android:textSize="14sp" />
 
             <Switch
@@ -70,8 +161,30 @@
                 android:layout_marginTop="20dp"
                 android:checked="true"
                 android:text="Built-in browser"
-                android:textColor="#d1d5db"
+                android:textColor="#EDF1F5"
                 android:textSize="14sp" />
+
+            <Switch
+                android:id="@+id/anilistThemeSwitchConfirm"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:checked="true"
+                android:text="AniList theme"
+                android:textColor="#EDF1F5"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/sleepTimerBtn"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginTop="14dp"
+                android:backgroundTint="#1E2C3E"
+                android:paddingHorizontal="16dp"
+                android:text="Sleep timer: Off"
+                android:textAllCaps="false"
+                android:textColor="#EDF1F5"
+                android:textSize="13sp" />
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -84,17 +197,20 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="12dp"
-                    android:backgroundTint="#374151"
+                    android:backgroundTint="#1E2C3E"
                     android:text="Cancel"
-                    android:textColor="#f3f4f6" />
+                    android:textAllCaps="false"
+                    android:textColor="#EDF1F5" />
 
                 <Button
                     android:id="@+id/shutdownConfirmAccept"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:backgroundTint="#8b5cf6"
+                    android:backgroundTint="#3DB4F2"
                     android:text="Shut down"
-                    android:textColor="#ffffff" />
+                    android:textAllCaps="false"
+                    android:textStyle="bold"
+                    android:textColor="#0B1622" />
 
             </LinearLayout>
         </LinearLayout>
@@ -114,7 +230,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
                 android:text="Starting server..."
-                android:textColor="#8b5cf6"
+                android:textColor="#3DB4F2"
                 android:textSize="16sp" />
 
             <ProgressBar
@@ -123,7 +239,7 @@
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:indeterminate="true"
-                android:indeterminateTint="#8b5cf6" />
+                android:indeterminateTint="#3DB4F2" />
 
         </LinearLayout>
 
@@ -141,7 +257,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:text="dango server running"
-                android:textColor="#f3f4f6"
+                android:textColor="#EDF1F5"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
@@ -152,44 +268,152 @@
                 android:layout_marginTop="16dp"
                 android:gravity="center"
                 android:text="http://localhost:3000"
-                android:textColor="#8b5cf6"
+                android:textColor="#3DB4F2"
                 android:textSize="15sp" />
+
+            <ImageView
+                android:id="@+id/serverQrImage"
+                android:layout_width="148dp"
+                android:layout_height="148dp"
+                android:layout_marginTop="16dp"
+                android:background="#FFFFFF"
+                android:contentDescription="LAN server QR code"
+                android:padding="8dp"
+                android:visibility="gone" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:gravity="center"
                 android:text="Open the address above in your browser."
-                android:textColor="#d1d5db"
+                android:textColor="#9FADBD"
                 android:textSize="14sp" />
 
             <Switch
                 android:id="@+id/webViewSwitch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="18dp"
                 android:checked="false"
                 android:text="Built-in browser"
-                android:textColor="#d1d5db"
+                android:textColor="#EDF1F5"
                 android:textSize="14sp" />
 
-            <Button
-                android:id="@+id/stopServerBtn"
+            <Switch
+                android:id="@+id/anilistThemeSwitch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:backgroundTint="#8b5cf6"
-                android:text="Stop server"
-                android:textColor="#ffffff" />
+                android:layout_marginTop="10dp"
+                android:checked="true"
+                android:text="AniList theme"
+                android:textColor="#EDF1F5"
+                android:textSize="14sp" />
 
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/restartServerBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:backgroundTint="#1E2C3E"
+                    android:text="Restart"
+                    android:textAllCaps="false"
+                    android:textColor="#EDF1F5" />
+
+                <Button
+                    android:id="@+id/viewLogsBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:backgroundTint="#1E2C3E"
+                    android:text="Logs"
+                    android:textAllCaps="false"
+                    android:textColor="#EDF1F5" />
+
+                <Button
+                    android:id="@+id/stopServerBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:backgroundTint="#3DB4F2"
+                    android:text="Stop server"
+                    android:textAllCaps="false"
+                    android:textStyle="bold"
+                    android:textColor="#0B1622" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/logsOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#F20B1622"
+            android:clickable="true"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingBottom="10dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Server Logs"
+                    android:textColor="#EDF1F5"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/logsCloseBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:backgroundTint="#1E2C3E"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="Close"
+                    android:textAllCaps="false"
+                    android:textColor="#EDF1F5"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ScrollView
+                android:id="@+id/logsScroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="#151F2E"
+                android:padding="12dp">
+
+                <TextView
+                    android:id="@+id/logsText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:textColor="#9FADBD"
+                    android:textIsSelectable="true"
+                    android:textSize="11sp" />
+            </ScrollView>
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/shutdownOverlay"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#CC0f0f0f"
+            android:background="#CC0B1622"
             android:gravity="center"
             android:orientation="vertical"
             android:visibility="gone">
@@ -200,14 +424,14 @@
                 android:layout_height="48dp"
                 android:layout_marginBottom="16dp"
                 android:indeterminate="true"
-                android:indeterminateTint="#8b5cf6" />
+                android:indeterminateTint="#3DB4F2" />
 
             <TextView
                 android:id="@+id/shutdownText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Syncing and shutting down..."
-                android:textColor="#8b5cf6"
+                android:textColor="#3DB4F2"
                 android:textSize="16sp" />
 
         </LinearLayout>

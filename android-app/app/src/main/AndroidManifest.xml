@@ -45,13 +45,18 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="false"
-            android:launchMode="singleTask" />
+            android:launchMode="singleTask"
+            android:supportsPictureInPicture="true" />
 
         <service
             android:name=".NodeService"
             android:foregroundServiceType="specialUse"
             android:stopWithTask="false"
-            android:exported="false" />
+            android:exported="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="local_nodejs_server" />
+        </service>
 
     </application>
 </manifest>

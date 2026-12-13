@@ -36,6 +36,7 @@ class SetupActivity : AppCompatActivity() {
         const val PREFS_NAME = "dango_prefs"
         const val KEY_INSTALLED_VERSION = "installed_version"
         const val KEY_WEBVIEW_ENABLED = "webview_enabled"
+        const val KEY_ANILIST_THEME = "anilist_theme"
         const val NPM_REGISTRY = "https://registry.npmjs.org/@serifpersia/dango/latest"
         const val DANGO_PACKAGE = "@serifpersia/dango"
         const val RELEASE_API = "https://api.github.com/repos/serifpersia/dango/releases/latest"
@@ -173,7 +174,9 @@ class SetupActivity : AppCompatActivity() {
             val payloadDir = File(filesDir, "payload")
             val payloadOk = File(payloadDir, ".payload_ok").exists()
             withContext(Dispatchers.IO) {
-                if (!File(payloadDir, "npm/bin/npm-cli.js").exists() || !payloadOk) {
+                if (!File(payloadDir, "npm/bin/npm-cli.js").exists() ||
+                    !File(payloadDir, "etc/tls/cert.pem").exists() ||
+                    !payloadOk) {
                     withContext(Dispatchers.Main) { appendLog("Extracting files to device...") }
                     extractPayload(payloadDir)
                 }
@@ -258,7 +261,10 @@ class SetupActivity : AppCompatActivity() {
                 put("HOME", dataDir.absolutePath)
                 put("PATH", "$nativeLibDir:${payloadDir.absolutePath}/bin:/system/bin")
                 put("LD_LIBRARY_PATH", libDir.absolutePath)
+                val certFile = File(payloadDir, "etc/tls/cert.pem").absolutePath
                 put("OPENSSL_CONF", File(payloadDir, "etc/tls/openssl.cnf").absolutePath)
+                put("SSL_CERT_FILE", certFile)
+                put("NODE_EXTRA_CA_CERTS", certFile)
                 put("PREFIX", prefixDir.absolutePath)
                 put("npm_config_prefix", prefixDir.absolutePath)
                 put("npm_config_cache", File(dataDir, ".npm").absolutePath)
