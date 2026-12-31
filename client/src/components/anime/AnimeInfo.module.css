@@ -3,7 +3,7 @@
   margin: 0 auto;
   padding: 0;
   min-height: 100vh;
-  background: var(--bg-main);
+  background: transparent;
   overflow-x: hidden;
 }
 
@@ -85,13 +85,15 @@
 /* Info Glass Card */
 .infoGlass {
   background: var(--glass-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl);
   padding: 2rem;
-  box-shadow: var(--glass-shadow);
-  animation: slideUpIn 0.8s var(--ease-smooth);
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  animation: slideUpIn 0.55s var(--ease-glass);
   display: flex;
   flex-direction: column;
   gap: 1.5rem;

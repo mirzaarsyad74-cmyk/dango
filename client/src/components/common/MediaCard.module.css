@@ -15,20 +15,26 @@
 .card {
   display: flex;
   flex-direction: column;
-  background-color: var(--bg-secondary);
-  border-radius: var(--radius-sm);
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  border-radius: var(--radius-md);
   overflow: hidden;
   height: auto;
   min-width: 0;
-  box-shadow: none;
-  border: 1px solid var(--border-secondary);
+  box-shadow:
+    0 6px 22px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--glass-border);
   transition:
-    border-color var(--transition-base),
-    background-color var(--transition-base),
-    box-shadow var(--transition-base);
+    transform 0.3s var(--ease-spring),
+    border-color 0.25s var(--ease-glass),
+    background-color 0.25s var(--ease-glass),
+    box-shadow 0.3s var(--ease-glass);
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
+  will-change: transform;
 }
 
 .cardButton {
@@ -36,7 +42,7 @@
   padding: 0;
   text-align: left;
   font: inherit;
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--glass-border);
   cursor: pointer;
 }
 
@@ -47,11 +53,17 @@
 
 .cardWrapper:hover .card,
 .cardWrapper:focus-within .card {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  background-color: var(--bg-tertiary);
+  transform: translate3d(0, -4px, 0);
+  border-color: color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, 0.2));
+  background: rgba(24, 30, 52, 0.72);
   box-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.5),
-    0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
+    0 14px 32px rgba(0, 0, 0, 0.5),
+    0 0 24px rgba(139, 92, 246, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.cardWrapper:active .card {
+  transform: scale(0.97);
 }
 
 .cardWrapper:focus-within {

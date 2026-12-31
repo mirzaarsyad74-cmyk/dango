@@ -39,28 +39,28 @@
   --accent-blue: hsl(var(--secondary-h), var(--secondary-s), var(--secondary-l));
   --accent-blue-light: hsl(var(--secondary-h), var(--secondary-s), 70%);
 
-  /* ===== COLOR: NEUTRAL - AnimeReborn Exact Surface Ramp ===== */
-  --bg-main: #0a0a0f;
-  --bg-primary: #0f1117;
-  --bg-secondary: #151822;
-  --bg-tertiary: rgba(17, 24, 39, 0.72);
-  --bg-elevated: #1c202b;
-  --header-bg: rgba(15, 20, 32, 0.88);
+  /* ===== COLOR: NEUTRAL - AnimeReborn Glass Surface Ramp ===== */
+  --bg-main: #07080f;
+  --bg-primary: rgba(13, 17, 30, 0.72);
+  --bg-secondary: rgba(17, 22, 38, 0.58);
+  --bg-tertiary: rgba(255, 255, 255, 0.06);
+  --bg-elevated: rgba(28, 34, 56, 0.78);
+  --header-bg: rgba(12, 16, 28, 0.62);
 
-  --text-primary: #ffffff;
-  --text-secondary: #94a3b8;
-  --text-tertiary: #64748b;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-tertiary: #94a3b8;
   --text-muted: #94a3b8;
 
   /* ===== COLOR: BORDER ===== */
-  --border-primary: rgba(255, 255, 255, 0.08);
-  --border-secondary: rgba(255, 255, 255, 0.12);
-  --border-accent: rgba(139, 92, 246, 0.42);
+  --border-primary: rgba(255, 255, 255, 0.1);
+  --border-secondary: rgba(255, 255, 255, 0.14);
+  --border-accent: rgba(139, 92, 246, 0.52);
   --border: var(--border-primary);
 
   /* Controls: arrow buttons, section dropdowns, collapse toggles */
-  --control-border: rgba(255, 255, 255, 0.12);
-  --control-border-hover: rgba(139, 92, 246, 0.55);
+  --control-border: rgba(255, 255, 255, 0.14);
+  --control-border-hover: rgba(139, 92, 246, 0.6);
   --control-text: #ffffff;
 
   /* ===== COMPONENT TOKENS ===== */
@@ -69,14 +69,19 @@
   --danger-color: var(--color-danger);
 
   /* ===== SHADOW TOKENS ===== */
-  --shadow-input-focus: 0 0 0 2px rgba(139, 92, 246, 0.3);
-  --shadow-focus: 0 0 0 2px rgba(139, 92, 246, 0.38);
+  --shadow-input-focus: 0 0 0 2px rgba(139, 92, 246, 0.35), 0 0 18px rgba(139, 92, 246, 0.25);
+  --shadow-focus: 0 0 0 2px rgba(139, 92, 246, 0.42), 0 0 18px rgba(139, 92, 246, 0.25);
 
-  /* ===== COLOR: GLASS ===== */
-  --glass-bg: rgba(17, 24, 39, 0.65);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-highlight: rgba(255, 255, 255, 0.08);
-  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+  /* ===== COLOR: GLASS (Multi-layer Frosted) ===== */
+  --glass-bg: rgba(16, 21, 38, 0.56);
+  --glass-bg-strong: rgba(12, 16, 30, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-highlight: rgba(255, 255, 255, 0.16);
+  --glass-blur: 22px;
+  --glass-saturate: 185%;
+  --glass-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
   --bg-hover: rgba(139, 92, 246, 0.14);
   --bg-hover-strong: rgba(139, 92, 246, 0.2);
   --bg-overlay: rgba(5, 8, 16, 0.64);
@@ -193,15 +198,16 @@
   --sidebar-width: 280px;
 
   /* ===== ANIMATION ===== */
-  --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --ease-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
+  --ease-glass: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-emphasized: cubic-bezier(0.32, 0.72, 0, 1);
-  --transition-fast: 0.2s var(--ease-smooth);
-  --transition-base: 0.3s var(--ease-smooth);
-  --transition-normal: 0.4s var(--ease-smooth);
-  --transition-slow: 0.5s var(--ease-smooth);
-  --transition-emphasized: 0.42s var(--ease-emphasized);
-  --transition-quick: 0.09s var(--ease-smooth);
+  --transition-fast: 0.22s var(--ease-glass);
+  --transition-base: 0.32s var(--ease-glass);
+  --transition-normal: 0.42s var(--ease-glass);
+  --transition-slow: 0.55s var(--ease-glass);
+  --transition-emphasized: 0.44s var(--ease-emphasized);
+  --transition-quick: 0.12s var(--ease-glass);
   --duration-shimmer: 1.6s;
   --duration-spin: 0.9s;
 

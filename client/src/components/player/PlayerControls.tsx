@@ -209,6 +209,24 @@ const PlayerControls: React.FC<PlayerControlsProps> = ({
   const center =
     !loadingVideo && !state.isBuffering && state.duration > 0 ? <CenterControls /> : null
 
+  const formatDownloadFilename = (title: string, ep?: string) => {
+    const cleanTitle =
+      (title || 'anime')
+        .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '')
+        .trim()
+        .replace(/\s+/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'anime'
+    const cleanEp = ep
+      ? String(ep)
+          .trim()
+          .replace(/^episode\s*/i, '')
+          .replace(/^ep\s*/i, '')
+          .replace(/[^\w.-]/g, '')
+      : ''
+    return cleanEp ? `${cleanTitle}_${cleanEp}.mp4` : `${cleanTitle}.mp4`
+  }
+
   const bottomBar = (
     <PlayerBottomBar
       player={player}
@@ -225,7 +243,7 @@ const PlayerControls: React.FC<PlayerControlsProps> = ({
       streamHeaders={selectedLink?.headers}
       selectedSource={selectedSource}
       videoSources={videoSources}
-      downloadTitle={episodeNumber ? `${animeTitle} - EP ${episodeNumber}` : animeTitle}
+      downloadTitle={formatDownloadFilename(animeTitle, episodeNumber)}
     />
   )
 

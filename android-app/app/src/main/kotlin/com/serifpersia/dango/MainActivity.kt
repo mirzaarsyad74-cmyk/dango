@@ -245,7 +245,7 @@ class MainActivity : AppCompatActivity() {
                 return
             }
 
-            val cleanTitle = title.ifBlank { "dango-video" }
+            val cleanTitle = title.ifBlank { "anime_video.mp4" }
             val headerMap = mutableMapOf<String, String>()
             try {
                 if (headersJson.isNotBlank()) {
@@ -286,6 +286,8 @@ class MainActivity : AppCompatActivity() {
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(resolved)).apply {
                             setPackage(pkg)
                             putExtra("title", cleanTitle)
+                            putExtra("extra_filename", cleanTitle)
+                            putExtra("com.android.extra.filename", cleanTitle)
                             putExtra("secure_uri", true)
                             if (headerArray.isNotEmpty()) {
                                 putExtra("headers", headerArray)
@@ -302,6 +304,8 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val fallback = Intent(Intent.ACTION_VIEW, Uri.parse(resolved)).apply {
                         putExtra("title", cleanTitle)
+                        putExtra("extra_filename", cleanTitle)
+                        putExtra("com.android.extra.filename", cleanTitle)
                         putExtra("secure_uri", true)
                         if (headerArray.isNotEmpty()) {
                             putExtra("headers", headerArray)

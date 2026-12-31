@@ -1,11 +1,11 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.6);
+  background-color: rgba(4, 6, 14, 0.56);
   z-index: var(--z-modal);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-  animation: fadeIn 0.2s ease-out;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: fadeIn 0.24s var(--ease-glass);
 }
 
 .content {
@@ -14,16 +14,21 @@
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: calc(var(--z-modal) + 1);
-  background-color: var(--bg-secondary);
+  background: rgba(15, 20, 36, 0.76);
+  backdrop-filter: blur(28px) saturate(195%);
+  -webkit-backdrop-filter: blur(28px) saturate(195%);
   padding: var(--space-6);
   border-radius: var(--radius-lg);
   width: 100%;
   max-width: min(500px, calc(100vw - 2 * var(--space-4)));
   max-height: calc(100vh - 2 * var(--space-4));
   overflow-y: auto;
-  box-shadow: var(--shadow-xl);
-  border: 1px solid var(--border-primary);
-  animation: modalIn 0.2s var(--ease-smooth);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(139, 92, 246, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--glass-border);
+  animation: modalIn 0.34s var(--ease-spring);
 }
 
 .sm {
@@ -120,7 +125,7 @@
 @keyframes modalIn {
   from {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.95);
+    transform: translate(-50%, -46%) scale(0.92);
   }
   to {
     opacity: 1;

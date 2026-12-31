@@ -190,9 +190,14 @@ const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
       return
     }
     const { url, headers } = candidate
-    const title = downloadTitle || document.title || 'dango-video'
+    const rawName = (downloadTitle || document.title || 'anime.mp4')
+      .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '')
+      .trim()
+      .replace(/\s+/g, '_')
+      .replace(/_+/g, '_')
+    const fileName = rawName.toLowerCase().endsWith('.mp4') ? rawName : `${rawName}.mp4`
     if (dangoBridge?.downloadWith1DM) {
-      dangoBridge.downloadWith1DM(url, title, JSON.stringify(headers))
+      dangoBridge.downloadWith1DM(url, fileName, JSON.stringify(headers))
       return
     }
     const isAndroid = /android/i.test(navigator.userAgent)
@@ -200,15 +205,31 @@ const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
       try {
         const stripped = url.replace(/^https?:\/\//i, '')
         const scheme = url.startsWith('http://') ? 'http' : 'https'
-        window.location.href = `intent://${stripped}#Intent;scheme=${scheme};package=idm.internet.download.manager.plus;S.title=${encodeURIComponent(title)};B.secure_uri=true;S.browser_fallback_url=${encodeURIComponent(url)};end`
+        window.location.href = `intent://${stripped}#Intent;scheme=${scheme};package=idm.internet.download.manager.plus;S.title=${encodeURIComponent(fileName)};S.extra_filename=${encodeURIComponent(fileName)};B.secure_uri=true;S.browser_fallback_url=${encodeURIComponent(url)};end`
       } catch {
         window.open(url, '_blank', 'noopener,noreferrer')
       }
-    } else {
-      navigator.clipboard?.writeText(url).catch(() => {})
-      toast.success('Stream link copied. Opening download URL...')
-      window.open(url, '_blank', 'noopener,noreferrer')
+      return
     }
+    navigator.clipboard?.writeText(url).catch(() => {})
+    const isHls = /\.m3u8(\?|$|#)/i.test(url)
+    if (isHls) {
+      toast.success(`HLS link copied (${fileName}). Opening stream URL…`)
+      window.open(url, '_blank', 'noopener,noreferrer')
+      return
+    }
+    // Use same-origin /api/proxy with Content-Disposition filename so Chrome saves as animename_epnumber.mp4
+    const params = new URLSearchParams({ url, filename: fileName })
+    if (headers.Referer) params.set('referer', headers.Referer)
+    const downloadUrl = `/api/proxy?${params.toString()}`
+    toast.success(`Downloading ${fileName}…`)
+    const a = document.createElement('a')
+    a.href = downloadUrl
+    a.download = fileName
+    a.rel = 'noopener noreferrer'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
   }
 
   const rightExtra = (

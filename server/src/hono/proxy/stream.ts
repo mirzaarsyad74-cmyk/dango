@@ -79,6 +79,21 @@ export async function proxyStream(c: Context, getProxyRules: () => RemoteProxyRu
   const useScrape = c.req.query('scrape') === '1' || rule?.scrape === true
   const isBinaryMedia = isBinaryMediaUrl(urlStr)
   const useCf = c.req.query('cf') === '1' || rule?.cfCookie === true
+  const rawFilename = c.req.query('filename')
+  const downloadFilename = rawFilename
+    ? rawFilename
+        .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
+        .replace(/\.+$/, '')
+        .trim()
+    : ''
+  const applyDownloadHeader = (outHeaders: Headers) => {
+    if (!downloadFilename) return
+    const ascii = downloadFilename.replace(/[^\x20-\x7e]/g, '_').replace(/"/g, '')
+    outHeaders.set(
+      'Content-Disposition',
+      `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(downloadFilename)}`
+    )
+  }
   const variantRaw = c.req.query('variant')
   const variantIdx = variantRaw !== undefined ? parseInt(variantRaw, 10) : NaN
   const pinVar = Number.isInteger(variantIdx) && (variantIdx as number) >= 0
@@ -261,6 +276,7 @@ export async function proxyStream(c: Context, getProxyRules: () => RemoteProxyRu
           isVtt ? 'text/vtt; charset=utf-8' : ct || 'application/octet-stream'
         )
         setProxyHeaders(outHeaders, (name) => resp.headers[name])
+        applyDownloadHeader(outHeaders)
         return new Response(resp.body as BodyInit, {
           status: resp.statusCode as 200,
           headers: outHeaders,
@@ -307,6 +323,7 @@ export async function proxyStream(c: Context, getProxyRules: () => RemoteProxyRu
           isVtt ? 'text/vtt; charset=utf-8' : ct || 'application/octet-stream'
         )
         setProxyHeaders(outHeaders, (name) => upstream.headers.get(name))
+        applyDownloadHeader(outHeaders)
         if (!upstream.body) {
           return c.text('Upstream error', 502)
         }

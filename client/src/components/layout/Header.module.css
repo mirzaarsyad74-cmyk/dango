@@ -28,12 +28,14 @@
 }
 
 .header.scrolled {
-  background-color: var(--header-bg, rgba(11, 22, 34, 0.9));
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 1px solid var(--border-primary);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
-  --header-btn-bg-hover: rgba(255, 255, 255, 0.1);
+  background-color: var(--header-bg, rgba(12, 16, 28, 0.62));
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow:
+    0 10px 36px rgba(0, 0, 0, 0.45),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  --header-btn-bg-hover: rgba(255, 255, 255, 0.12);
 }
 
 .logo {
