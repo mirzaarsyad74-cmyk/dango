@@ -1,22 +1,18 @@
 import nodeCrypto from 'node:crypto'
 
-const ALLANIME_API = 'https://api.mkissa.net/api'
-const ALLANIME_LEGACY = 'https://acapi.allanime.day/allanimeapi'
-const KEYGEN_URL =
-  'https://raw.githubusercontent.com/sdaqo/anipy-cli/refs/heads/key-gen/scripts/keygen/keygen.json'
-
-const SEARCH_QUERY_HASH = 'a24c500a1b765c68ae1d8dd85174931f661c71369c89b92b88b75a725afc471c'
-const SHOW_DETAIL_QUERY_HASH = '043448386c7a686bc2aabfbb6b80f6074e795d350df48015023b079527b0848a'
-const LIVE_EPISODE_QUERY_HASH =
-  'c66a5306b7ab6cf4701e766cb352b25b70198e873c4e917f9388da75db5cdca2'
-const STALE_EPISODE_QUERY_HASH =
-  '6b48b24cc684033f90a13879521dc64c9527d698baf1bd78232120767d691eb1'
+const MKISSA_BASE = 'https://mkissa.to'
+const MKISSA_API = 'https://api.mkissa.net'
+const MKISSA_BUILD = '192'
+const MKISSA_MASK = Buffer.from([
+  67, 73, 142, 125, 102, 65, 181, 202, 172, 251, 96, 70, 50, 170, 192, 3, 138, 159, 207, 240,
+  69, 43, 203, 15, 129, 181, 152, 164, 37, 191, 8, 168,
+])
 
 const HEADERS = {
   'User-Agent':
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
-  Origin: 'https://mkissa.to',
-  Referer: 'https://mkissa.to',
+  Origin: MKISSA_BASE,
+  Referer: `${MKISSA_BASE}/`,
 }
 
 const HEX_SUB = {
@@ -53,58 +49,18 @@ function decodeAllAnimeUrl(encoded) {
   return out
 }
 
-function buildAaReq(keygen) {
-  const ts = Math.floor(Date.now() / 300000) * 300000
-  const payload = JSON.stringify({
-    v: 1,
-    ts,
-    epoch: keygen.epoch,
-    buildId: keygen.build_id,
-    qh: keygen.query_hash,
-    k: keygen.lane,
-  })
-  const iv = nodeCrypto
-    .createHash('sha256')
-    .update(`${keygen.epoch}:${keygen.query_hash}:${ts}`)
-    .digest()
-    .subarray(0, 12)
-  const key = Buffer.from(keygen.key, 'hex')
+function gcmEncrypt(key, iv, plaintext) {
   const cipher = nodeCrypto.createCipheriv('aes-256-gcm', key, iv)
-  const enc = Buffer.concat([cipher.update(payload, 'utf8'), cipher.final()])
-  const tag = cipher.getAuthTag()
-  return Buffer.concat([Buffer.from([1]), iv, enc, tag]).toString('base64')
+  const enc = Buffer.concat([cipher.update(plaintext), cipher.final()])
+  return Buffer.concat([enc, cipher.getAuthTag()])
 }
 
-function decodeTobeparsed(keygen, tbpStr) {
-  if (!tbpStr || !keygen) return null
-  let raw
-  try {
-    raw = Buffer.from(tbpStr, 'base64')
-  } catch {
-    return null
-  }
-  if (raw.length < 30) return null
-  const iv = raw.subarray(1, 13)
-  const ct = raw.subarray(13, raw.length - 16)
-  const tag = raw.subarray(raw.length - 16)
-  const candidates = []
-  if (keygen.key) candidates.push(Buffer.from(keygen.key, 'hex'))
-  if (keygen.static_key) {
-    const sk = Buffer.alloc(32)
-    Buffer.from(keygen.static_key, 'utf8').copy(sk)
-    candidates.push(sk)
-  }
-  for (const key of candidates) {
-    try {
-      const dec = nodeCrypto.createDecipheriv('aes-256-gcm', key, iv)
-      dec.setAuthTag(tag)
-      const out = Buffer.concat([dec.update(ct), dec.final()])
-      return JSON.parse(out.toString('utf8'))
-    } catch {
-      // try next key
-    }
-  }
-  return null
+function gcmDecrypt(key, iv, bodyWithTag) {
+  const ct = bodyWithTag.subarray(0, bodyWithTag.length - 16)
+  const tag = bodyWithTag.subarray(bodyWithTag.length - 16)
+  const decipher = nodeCrypto.createDecipheriv('aes-256-gcm', key, iv)
+  decipher.setAuthTag(tag)
+  return Buffer.concat([decipher.update(ct), decipher.final()])
 }
 
 function isDeadCdn(url) {
@@ -114,38 +70,97 @@ function isDeadCdn(url) {
 
 export default function createProvider(ctx) {
   const { cache, logger, proxyUrl, resolveBestShowId } = ctx
-  let keygenCache = null
-  let keygenAt = 0
 
-  async function getKeygen() {
-    if (keygenCache && Date.now() - keygenAt < 600000) return keygenCache
-    try {
-      const r = await fetch(KEYGEN_URL, {
-        headers: { 'User-Agent': HEADERS['User-Agent'] },
-        signal: AbortSignal.timeout(8000),
-      })
-      if (r.ok) {
-        const d = await r.json()
-        if (!d.query_hash || d.query_hash === STALE_EPISODE_QUERY_HASH) {
-          d.query_hash = LIVE_EPISODE_QUERY_HASH
+  async function bootstrap() {
+    const period = 315360000000
+    const now = Date.now()
+    const current = Math.floor(now / period)
+    const epochs =
+      now - current * period < 86400000 ? [current - 1, current] : [current, current - 1]
+    const intermediate = nodeCrypto
+      .createHmac('sha256', MKISSA_MASK)
+      .update(`nJ8T1biU:${MKISSA_BUILD}`)
+      .digest()
+
+    for (const epoch of epochs) {
+      try {
+        const sig = nodeCrypto
+          .createHmac('sha256', intermediate)
+          .update(`k7:mkissa.to:mkissa:${epoch}:${MKISSA_BUILD}`)
+          .digest('hex')
+        const r = await fetch(
+          `${MKISSA_API}/client-crypto/v1/bootstrap?buildId=${MKISSA_BUILD}&k=k7`,
+          {
+            headers: { ...HEADERS, 'x-build-id': MKISSA_BUILD, 'x-aa-boot': sig },
+            signal: AbortSignal.timeout(10000),
+          }
+        )
+        if (!r.ok) continue
+        const data = await r.json()
+        const part = Buffer.from(data.partB || '', 'base64')
+        if (data.k === 'k7' && Number.isInteger(data.epoch) && part.length === 32) {
+          const key = Buffer.from(part.map((b, i) => b ^ MKISSA_MASK[i]))
+          return { epoch: data.epoch, key }
         }
-        keygenCache = d
-        keygenAt = Date.now()
-        return d
+      } catch {
+        // try next epoch
       }
-    } catch {
-      // fallback below
     }
-    return (
-      keygenCache || {
-        build_id: '81',
-        epoch: 6889,
-        lane: 'k7',
-        key: 'f7bd37902f0d7fc067d82c7a4f9c52dff5f1539561773d38e20012d2b91f442e',
-        query_hash: LIVE_EPISODE_QUERY_HASH,
-        static_key: 'Xot36i3lK3:v1',
+    return null
+  }
+
+  async function graphql(query, variables, secured = false) {
+    for (let attempt = 0; attempt < (secured ? 2 : 1); attempt++) {
+      const body = { query, variables: variables || {} }
+      const headers = { ...HEADERS, 'Content-Type': 'application/json' }
+      let session = null
+      if (secured) {
+        session = await bootstrap()
+        if (!session) return null
+        const qh = nodeCrypto.createHash('sha256').update(query).digest('hex')
+        const ts = Math.floor(Date.now() / 300000) * 300000
+        const iv = nodeCrypto
+          .createHash('sha256')
+          .update(`${session.epoch}:${MKISSA_BUILD}:${qh}:${ts}:k7`)
+          .digest()
+          .subarray(0, 12)
+        const msg = Buffer.from(
+          JSON.stringify({ v: 1, ts, epoch: session.epoch, buildId: MKISSA_BUILD, qh, k: 'k7' })
+        )
+        const aaReq = Buffer.concat([Buffer.from([1]), iv, gcmEncrypt(session.key, iv, msg)]).toString(
+          'base64'
+        )
+        body.extensions = { persistedQuery: { version: 1, sha256Hash: qh }, k: 'k7', aaReq }
+        headers['x-build-id'] = MKISSA_BUILD
       }
-    )
+      const r = await fetch(`${MKISSA_API}/api`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(12000),
+      })
+      if (!r.ok) return null
+      const json = await r.json()
+      if (json?.errors?.length) {
+        const msg = json.errors.map((e) => e.message).join('; ')
+        if (secured && attempt === 0 && /AA_CRYPTO_(?:STALE|EXPIRED|BUILD_MISMATCH)/.test(msg)) {
+          continue
+        }
+        logger.debug({ msg }, '[AniLab4] GraphQL error')
+        return null
+      }
+      const data = json?.data
+      if (!data) return null
+      if (typeof data.tobeparsed === 'string' && session) {
+        const env = Buffer.from(data.tobeparsed, 'base64')
+        if (env.length >= 29 && env[0] === 1) {
+          const dec = gcmDecrypt(session.key, env.subarray(1, 13), env.subarray(13))
+          return JSON.parse(dec.toString('utf8'))
+        }
+      }
+      return data
+    }
+    return null
   }
 
   async function search({ query, page = 1 }) {
@@ -155,34 +170,15 @@ export default function createProvider(ctx) {
     const cached = cache.get(cacheKey)
     if (cached) return cached
 
-    const variables = {
-      search: { query: q },
+    const gql =
+      'query($search:SearchInput,$limit:Int,$page:Int,$translationType:VaildTranslationTypeEnumType){shows(search:$search,limit:$limit,page:$page,translationType:$translationType){edges{_id name englishName nativeName thumbnail availableEpisodesDetail}}}'
+    const data = await graphql(gql, {
+      search: { query: q, allowAdult: false, allowUnknown: false },
       limit: 25,
       page,
       translationType: 'sub',
-      countryOrigin: 'ALL',
-    }
-    let edges = []
-    try {
-      const r = await fetch(ALLANIME_API, {
-        method: 'POST',
-        headers: { ...HEADERS, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          variables,
-          extensions: JSON.stringify({
-            persistedQuery: { version: 1, sha256Hash: SEARCH_QUERY_HASH },
-          }),
-        }),
-        signal: AbortSignal.timeout(10000),
-      })
-      if (r.ok) {
-        const json = await r.json()
-        edges = json?.data?.shows?.edges || []
-      }
-    } catch (err) {
-      logger.debug({ err: err.message }, '[AniLab4] primary search failed')
-    }
-
+    })
+    const edges = data?.shows?.edges || []
     const shows = edges
       .filter((e) => e?._id)
       .map((e) => {
@@ -216,94 +212,20 @@ export default function createProvider(ctx) {
     const cached = cache.get(cacheKey)
     if (cached) return cached
 
-    try {
-      const r = await fetch(ALLANIME_API, {
-        method: 'POST',
-        headers: { ...HEADERS, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          variables: { _id: id },
-          extensions: JSON.stringify({
-            persistedQuery: { version: 1, sha256Hash: SHOW_DETAIL_QUERY_HASH },
-          }),
-        }),
-        signal: AbortSignal.timeout(10000),
-      })
-      if (r.ok) {
-        const json = await r.json()
-        const show = json?.data?.show
-        const detail = show?.availableEpisodesDetail || {}
-        const eps =
-          mode === 'dub'
-            ? Array.isArray(detail.dub) ? detail.dub : []
-            : Array.isArray(detail.sub) ? detail.sub : []
-        if (eps.length) {
-          const sorted = eps.map(String).sort((a, b) => Number(a) - Number(b))
-          const result = { episodes: sorted, description: show?.description || '' }
-          cache.set(cacheKey, result, 1800)
-          return result
-        }
-      }
-    } catch (err) {
-      logger.debug({ err: err.message, id }, '[AniLab4] show detail failed')
-    }
-    return null
-  }
-
-  async function fetchSourceUrls(showId, epStr, transType) {
-    const keygen = await getKeygen()
-    const aaReq = buildAaReq(keygen)
-    const variables = JSON.stringify({
-      showId,
-      translationType: transType,
-      episodeString: epStr,
-    })
-    const extensions = JSON.stringify({
-      persistedQuery: {
-        version: 1,
-        sha256Hash: keygen.query_hash || LIVE_EPISODE_QUERY_HASH,
-      },
-      aaReq,
-      k: keygen.lane || 'k7',
-    })
-    const qs = new URLSearchParams({ variables, extensions })
-    try {
-      const r = await fetch(`${ALLANIME_API}?${qs}`, {
-        headers: { ...HEADERS, 'x-build-id': String(keygen.build_id || '') },
-        signal: AbortSignal.timeout(12000),
-      })
-      if (r.ok) {
-        const raw = await r.json()
-        const data = raw?.data || {}
-        if (data.tobeparsed) {
-          const dec = decodeTobeparsed(keygen, data.tobeparsed)
-          if (dec?.episode?.sourceUrls) return dec.episode.sourceUrls
-        }
-        if (data.episode?.sourceUrls) return data.episode.sourceUrls
-      }
-    } catch {
-      // fall through to legacy
-    }
-
-    const legacyQuery = `query ($showId: String!, $translationType: VaildTranslationTypeEnumType!, $episodeString: String!) {
-      episode(showId: $showId, translationType: $translationType, episodeString: $episodeString) {
-        episodeString
-        sourceUrls
-      }
-    }`
-    const lqs = new URLSearchParams({ variables, query: legacyQuery })
-    try {
-      const r = await fetch(`${ALLANIME_LEGACY}?${lqs}`, {
-        headers: HEADERS,
-        signal: AbortSignal.timeout(10000),
-      })
-      if (r.ok) {
-        const d = await r.json()
-        return d?.data?.episode?.sourceUrls || []
-      }
-    } catch {
-      // ignore
-    }
-    return []
+    const data = await graphql(
+      'query($_id:String!){show(_id:$_id){_id availableEpisodesDetail description}}',
+      { _id: id }
+    )
+    const detail = data?.show?.availableEpisodesDetail || {}
+    const eps =
+      mode === 'dub'
+        ? Array.isArray(detail.dub) ? detail.dub : []
+        : Array.isArray(detail.sub) ? detail.sub : []
+    if (!eps.length) return null
+    const sorted = eps.map(String).sort((a, b) => Number(a) - Number(b))
+    const result = { episodes: sorted, description: data?.show?.description || '' }
+    cache.set(cacheKey, result, 1800)
+    return result
   }
 
   async function getStreamUrls(showId, episodeNumber, mode = 'sub') {
@@ -314,7 +236,14 @@ export default function createProvider(ctx) {
     const cached = cache.get(cacheKey)
     if (cached) return cached
 
-    const rawSources = await fetchSourceUrls(id, epStr, transType)
+    const gql =
+      'query($showId:String!,$translationType:VaildTranslationTypeEnumType!,$episodeString:String!){episode(showId:$showId,translationType:$translationType,episodeString:$episodeString){episodeString sourceUrls show{_id name countryOfOrigin}}}'
+    const data = await graphql(
+      gql,
+      { showId: id, translationType: transType, episodeString: epStr },
+      true
+    )
+    const rawSources = data?.episode?.sourceUrls || []
     const sources = []
     for (const s of rawSources) {
       const name = s.sourceName || 'AllAnime'
@@ -339,7 +268,7 @@ export default function createProvider(ctx) {
         try {
           const r = await fetch(url, {
             headers: { 'User-Agent': HEADERS['User-Agent'], Referer: 'https://allanime.day/' },
-            signal: AbortSignal.timeout(7000),
+            signal: AbortSignal.timeout(8000),
           })
           if (r.ok) {
             const clk = await r.json()
@@ -367,7 +296,7 @@ export default function createProvider(ctx) {
         try {
           const r = await fetch(url, {
             headers: { 'User-Agent': HEADERS['User-Agent'], Referer: 'https://allanime.day/' },
-            signal: AbortSignal.timeout(7000),
+            signal: AbortSignal.timeout(8000),
           })
           if (r.ok) {
             const body = await r.text()
@@ -390,6 +319,19 @@ export default function createProvider(ctx) {
           }
         } catch {
           // ignore
+        }
+      } else if (name.toLowerCase() === 'ok' && /^--[a-f0-9]+$/i.test(String(s.sourceUrl))) {
+        const hex = String(s.sourceUrl).slice(2)
+        const okUrl = (hex.match(/../g) || [])
+          .map((v) => String.fromCharCode(parseInt(v, 16) ^ 56))
+          .join('')
+        if (okUrl.startsWith('http')) {
+          sources.push({
+            sourceName: 'AniLab4 OK.ru (Embed)',
+            links: [{ resolutionStr: 'Embed', link: okUrl, hls: false }],
+            type: 'iframe',
+            actualEpisodeNumber: epStr,
+          })
         }
       }
     }

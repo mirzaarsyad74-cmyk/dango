@@ -1,29 +1,26 @@
+import nodeCrypto from 'node:crypto'
+
 const ANILAB_BASE = 'https://anilab2.amdapi.click/api'
-const PLAY_BASE = 'https://play.anidb.app/api'
-const ANIDB_BASE = 'https://anidb.app'
+const KYOTO_BASE = 'https://api.kyotoplayer.com'
+const KYOTO_APP_ID = 'com.kyotoplayer'
+const KYOTO_APP_VERSION = '132'
+const KYOTO_CERT = '482a900b2906766b2e8d3cf19fcf6d06d0b6c9569cb6305c9c43200a8e20979e'
+const KYOTO_KEY_RAW = 'bcfb0102a27d4623de59016fcd8a511ff459d73f1671c2d2d7f1d2115e043308'
+const EMPTY_SHA256 = nodeCrypto.createHash('sha256').update('').digest('hex')
+
+const KYOTO_INNER_KEY = nodeCrypto
+  .createHmac(
+    'sha256',
+    Buffer.from(Buffer.from(KYOTO_KEY_RAW, 'hex').map((b, i) => b ^ ((i * 73 + 41) & 0xff)))
+  )
+  .update(Buffer.from(KYOTO_CERT, 'hex'))
+  .digest()
 
 const ANILAB_HEADERS = {
-  'User-Agent': 'okhttp/4.12.0',
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
   Accept: 'application/json',
-  'Content-Type': 'application/json',
-  'app-id': 'com.xo.anilab',
-  'app-version': '105',
-  'os-version': '34',
-}
-
-const KYOTO_HEADERS = {
-  'User-Agent': 'okhttp/4.12.0',
-  Accept: 'application/json',
-  Referer: 'https://play.app/',
-  'X-Requested-With': 'PLAY',
-}
-
-const ANIDB_HEADERS = {
-  'User-Agent':
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
-  Accept: 'application/json, text/html, */*',
   'X-Requested-With': 'XMLHttpRequest',
-  Referer: 'https://anidb.app/',
+  Referer: `${ANILAB_BASE}/`,
 }
 
 function toPostId(id) {
@@ -32,27 +29,88 @@ function toPostId(id) {
   return n < 500000000 ? String(n + 1000000000) : String(n)
 }
 
-export default function createProvider(ctx) {
-  const { cache, logger, proxyUrl, resolveBestShowId } = ctx
+function normalizeSubs(raw) {
+  if (!Array.isArray(raw)) return undefined
+  const out = []
+  const seen = new Set()
+  for (const s of raw) {
+    const url = s?.file || s?.url
+    if (!url || seen.has(url)) continue
+    seen.add(url)
+    const label = s?.label || s?.lang || 'English'
+    out.push({ language: /english/i.test(label) ? 'en' : label, label, url })
+  }
+  return out.length ? out : undefined
+}
 
-  async function getJson(url, headers, timeout = 8000) {
-    try {
-      const r = await fetch(url, { headers, signal: AbortSignal.timeout(timeout) })
-      if (!r.ok) return null
-      return await r.json()
-    } catch {
-      return null
-    }
+export default function createProvider(ctx) {
+  const { cache, logger, scraping, proxyUrl, resolveBestShowId } = ctx
+  let kyotoLastAt = 0
+
+  async function paceKyoto() {
+    const wait = kyotoLastAt + 1500 - Date.now()
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait))
+    kyotoLastAt = Date.now()
   }
 
-  async function getText(url, headers, timeout = 8000) {
-    try {
-      const r = await fetch(url, { headers, signal: AbortSignal.timeout(timeout) })
-      if (!r.ok) return null
-      return await r.text()
-    } catch {
-      return null
+  async function kyotoPost(pathStr) {
+    const pathOnly = pathStr.split('?')[0]
+    const delays = [0, 2000, 4500]
+    for (let attempt = 0; attempt < delays.length; attempt++) {
+      if (delays[attempt] > 0) await new Promise((r) => setTimeout(r, delays[attempt]))
+      await paceKyoto()
+      const ts = String(Math.floor(Date.now() / 1000))
+      const nonce = nodeCrypto.randomBytes(16).toString('base64url')
+      const sig = nodeCrypto
+        .createHmac('sha256', KYOTO_INNER_KEY)
+        .update(`POST\n${pathOnly}\n${EMPTY_SHA256}\n${ts}\n${nonce}\n${KYOTO_APP_VERSION}`)
+        .digest('hex')
+      const headers = {
+        'User-Agent': 'okhttp/4.12.0',
+        Accept: 'application/json',
+        'os-version': '34',
+        'app-id': KYOTO_APP_ID,
+        'app-version': KYOTO_APP_VERSION,
+        'device-model': 'Pixel 7',
+        'X-Kyoto-Ts': ts,
+        'X-Kyoto-Nonce': nonce,
+        'X-Kyoto-Sig': sig,
+        'X-Kyoto-Cert': KYOTO_CERT,
+      }
+      try {
+        const res = await scraping.fetch({
+          url: KYOTO_BASE + pathStr,
+          method: 'POST',
+          headers,
+          timeout: { request: 15000 },
+        })
+        if (res.statusCode === 401 || res.statusCode === 429) continue
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          return JSON.parse(res.body)
+        }
+        logger.debug({ pathStr, status: res.statusCode }, '[MiruDL] Kyoto HTTP error')
+        return null
+      } catch (err) {
+        logger.debug({ pathStr, err: err.message }, '[MiruDL] Kyoto request failed')
+      }
     }
+    return null
+  }
+
+  async function getJson(url, timeout = 10000) {
+    try {
+      const r = await fetch(url, { headers: ANILAB_HEADERS, signal: AbortSignal.timeout(timeout) })
+      if (r.ok) return await r.json()
+    } catch {
+      // ignore
+    }
+    try {
+      const r = await scraping.fetch({ url, headers: ANILAB_HEADERS, timeout: { request: timeout } })
+      if (r.statusCode === 200) return JSON.parse(r.body)
+    } catch {
+      // ignore
+    }
+    return null
   }
 
   async function fetchPost(id) {
@@ -60,21 +118,20 @@ export default function createProvider(ctx) {
     const cacheKey = `mirudl_post_${pid}`
     const cached = cache.get(cacheKey)
     if (cached) return cached
-    const data = await getJson(`${ANILAB_BASE}/post?id=${encodeURIComponent(pid)}`, ANILAB_HEADERS)
+    const data = await getJson(`${ANILAB_BASE}/post?id=${encodeURIComponent(pid)}`)
     if (data && typeof data === 'object') cache.set(cacheKey, data, 3600)
     return data
   }
 
-  async function search({ query }) {
+  async function search({ query, page = 1 }) {
     const q = String(query || '').trim()
     if (!q) return []
-    const cacheKey = `mirudl_search_${q.toLowerCase()}`
+    const cacheKey = `mirudl_search_${q.toLowerCase()}_${page}`
     const cached = cache.get(cacheKey)
     if (cached) return cached
 
     const data = await getJson(
-      `${ANILAB_BASE}/search?query=${encodeURIComponent(q)}`,
-      ANILAB_HEADERS
+      `${ANILAB_BASE}/search?query=${encodeURIComponent(q)}&page=${page}`
     )
     const posts = Array.isArray(data?.posts) ? data.posts.slice(0, 15) : []
     const details = await Promise.all(posts.map((p) => fetchPost(p.id)))
@@ -97,89 +154,97 @@ export default function createProvider(ctx) {
     return shows
   }
 
-  async function fetchEpList(showId) {
+  async function fetchEpisodeList(showId) {
     const pid = toPostId(showId)
-    const candidates = [
-      { url: `${PLAY_BASE}/anime/${pid}/episodes`, headers: KYOTO_HEADERS },
-      { url: `${ANIDB_BASE}/api/frontend/anime/${pid}/episodes`, headers: ANIDB_HEADERS },
-    ]
-    for (const c of candidates) {
-      const data = await getJson(c.url, c.headers, 8000)
-      const list = data?.list || data?.episodes || []
-      if (Array.isArray(list) && list.length) return list
-    }
-    return []
+    const cacheKey = `mirudl_epraw_${pid}`
+    const cached = cache.get(cacheKey)
+    if (cached) return cached
+
+    const data = await kyotoPost(`/episodes?id=${encodeURIComponent(pid)}&token=`)
+    const list = Array.isArray(data?.list) ? data.list : []
+    if (list.length) cache.set(cacheKey, list, 1800)
+    return list
   }
 
   async function getEpisodes(showId) {
-    const pid = toPostId(showId)
-    const cacheKey = `mirudl_eps_${pid}`
-    const cached = cache.get(cacheKey)
-    if (cached) return cached
-    const list = await fetchEpList(pid)
+    const list = await fetchEpisodeList(showId)
     if (!list.length) return null
     const details = list.map((ep, i) => ({
       number: String(ep.number ?? i + 1),
-      title: ep.title || undefined,
+      title: ep.name && !/^episode\s+\d+$/i.test(ep.name) ? ep.name : undefined,
     }))
-    const result = {
+    return {
       episodes: details.map((d) => d.number),
       availableEpisodesDetail: details,
       description: '',
     }
-    cache.set(cacheKey, result, 1800)
-    return result
   }
 
   async function getStreamUrls(showId, episodeNumber, mode = 'sub') {
-    const pid = toPostId(showId)
     const epNum = String(episodeNumber || '1').trim()
-    const lang = mode === 'dub' ? 'eng' : 'jpn'
-    const list = await fetchEpList(pid)
+    const isDub = mode === 'dub'
+    const cacheKey = `mirudl_stream_${toPostId(showId)}_${epNum}_${mode}`
+    const cached = cache.get(cacheKey)
+    if (cached) return cached
+
+    const list = await fetchEpisodeList(showId)
     const ep = list.find((e) => String(e.number) === epNum)
     if (!ep?.id) return null
 
+    let servers = Array.isArray(ep.servers) ? ep.servers : []
+    if (!servers.length) {
+      const srvData = await kyotoPost(
+        `/servers?id=${encodeURIComponent(ep.id)}&episode=${encodeURIComponent(ep.id)}`
+      )
+      servers = Array.isArray(srvData?.list) ? srvData.list : []
+    }
+
+    const filtered = servers.filter((s) => {
+      const id = String(s.id || '').toLowerCase()
+      const lang = String(s.lang || '').toLowerCase()
+      return isDub
+        ? id.endsWith('/eng') || lang === 'dub' || lang === 'eng'
+        : id.endsWith('/jpn') || lang === 'sub' || lang === 'jpn'
+    })
+    const targets = filtered.length ? filtered : servers
+    if (!targets.length) {
+      targets.push({ id: `${ep.id}/${isDub ? 'eng' : 'jpn'}`, name: 'Kyoto HLS' })
+    }
+
     const sources = []
-    const srvData = await getJson(`${PLAY_BASE}/episode/${ep.id}/servers`, KYOTO_HEADERS)
-    const servers = Array.isArray(srvData?.list) ? srvData.list : []
-    const targets = servers.length
-      ? servers.slice(0, 4)
-      : [{ id: `${ep.id}/${lang}`, name: 'MiruDL Default', lang: mode }]
-
-    for (const s of targets) {
-      const iframePath = String(s.id).includes('/') ? s.id : `${s.id}/${lang}`
-      const iframeData = await getJson(`${PLAY_BASE}/episode/${iframePath}/iframe`, KYOTO_HEADERS)
-      const link = iframeData?.link
+    for (const s of targets.slice(0, 3)) {
+      const srvId = String(s.id || '')
+      const lang = srvId.includes('/') ? srvId.split('/').pop() : isDub ? 'eng' : 'jpn'
+      const fullSrv = `${ep.id}/${lang}`
+      const res = await kyotoPost(
+        `/stream?id=${encodeURIComponent(ep.id)}&server=${encodeURIComponent(fullSrv)}`
+      )
+      const link = res?.link
       if (!link) continue
-      const html = await getText(link, {
-        'User-Agent': ANIDB_HEADERS['User-Agent'],
-        Referer: 'https://play.app/',
+      sources.push({
+        sourceName: `MiruDL ${s.name || (isDub ? 'DUB' : 'SUB')}`,
+        links: [
+          {
+            resolutionStr: '1080p',
+            link: proxyUrl(link, 'https://play.app/'),
+            hls: link.includes('.m3u8'),
+            headers: { Referer: 'https://play.app/' },
+          },
+          {
+            resolutionStr: 'Direct HLS',
+            link,
+            hls: link.includes('.m3u8'),
+            headers: { Referer: 'https://play.app/' },
+          },
+        ],
+        subtitles: normalizeSubs(res?.subtitles),
+        type: 'player',
+        actualEpisodeNumber: epNum,
       })
-      if (!html) continue
-      const m =
-        html.match(/(https?:\/\/[^\s"'<>]+\.m3u8[^\s"'<>]*)/) ||
-        html.match(/file\s*:\s*["']([^"']+\.m3u8[^"']*)["']/)
-      if (m) {
-        sources.push({
-          sourceName: `MiruDL ${s.name || 'HLS'}`,
-          links: [
-            {
-              resolutionStr: '1080p',
-              link: proxyUrl(m[1], 'https://play.app/'),
-              hls: true,
-              headers: { Referer: 'https://play.app/' },
-            },
-          ],
-          type: 'player',
-          actualEpisodeNumber: epNum,
-        })
-      }
     }
 
-    if (!sources.length) {
-      logger.debug({ pid, epNum }, '[MiruDL] play.anidb.app unreachable or empty')
-      return null
-    }
+    if (!sources.length) return null
+    cache.set(cacheKey, sources, 900)
     return sources
   }
 

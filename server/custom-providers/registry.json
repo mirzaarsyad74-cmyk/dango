@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T08:16:23.915Z",
+  "updatedAt": "2026-12-31T08:31:08.577Z",
   "providers": [
     {
       "id": "animeze",
@@ -27,9 +27,9 @@
     {
       "id": "anikoto",
       "label": "Anikoto",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "entry": "providers/anikoto.mjs",
-      "sha256": "8782f38ef4fce4fea569c759340e440e2a96a96f35f189a24d62f07e3095a40f",
+      "sha256": "b80bbb85d6b4a375e58eb1c6bd59b58fe21192191a487e0150e692aecb5e52c8",
       "mature": false,
       "kind": "anime",
       "sub": "soft",
@@ -42,6 +42,7 @@
         "referer": "https://megaplay.buzz/",
         "hosts": [
           "anikototv.to",
+          "anikoto.cz",
           "megaplay.buzz"
         ]
       },
@@ -122,9 +123,9 @@
     {
       "id": "anilab5",
       "label": "AniLab 5",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "entry": "providers/anilab5.mjs",
-      "sha256": "9987b948eca61663c1b0252ca73add1d88b81a34ef5e80ff21bf8d5bcea8d8b3",
+      "sha256": "59dfa489f2277697368b8e68a928cd2a806b7a47516fe39150879d273c847306",
       "mature": false,
       "kind": "anime",
       "sub": "soft",
@@ -146,9 +147,9 @@
     {
       "id": "anilab4",
       "label": "AniLab 4",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "entry": "providers/anilab4.mjs",
-      "sha256": "6cff571c2d6a0682dd6cdb7185418944f1231990c14f4fc64e7079375247ae97",
+      "sha256": "52a16df4a5a014a2760f43a33f75d14617e9bce2d1c18c2686ea80a6805bb874",
       "mature": false,
       "kind": "anime",
       "sub": "mixed",
@@ -170,9 +171,9 @@
     {
       "id": "mirudl",
       "label": "MiruDL",
-      "version": "1.0.0",
+      "version": "2.3.2",
       "entry": "providers/mirudl.mjs",
-      "sha256": "02b067458f4dd4cc3643788d0af56b0c7932646e6c46d115b97fbb7c14a78779",
+      "sha256": "5aa8d6de8ac32828b950e3a167aec5b33ed9fde92837430df35e173b5413c9c5",
       "mature": false,
       "kind": "anime",
       "sub": "mixed",
@@ -184,9 +185,9 @@
       "proxy": {
         "referer": "https://play.app/",
         "hosts": [
-          "play.anidb.app",
-          "anidb.app",
-          "anilab2.amdapi.click"
+          "api.kyotoplayer.com",
+          "anilab2.amdapi.click",
+          "b1.xlsbox.com"
         ]
       },
       "enabledByDefault": true
@@ -194,9 +195,9 @@
     {
       "id": "anilab",
       "label": "AniLab 2",
-      "version": "1.0.0",
+      "version": "2.3.2",
       "entry": "providers/anilab.mjs",
-      "sha256": "a1c6976bb9c72365dd24ae1548f885fb199e07f7c0e5bc8d41b2ce3b692e4cb2",
+      "sha256": "d564e6ab5d2c0e787565d854935ba23d502163e649770b4bb6a2f7c69ed025c8",
       "mature": false,
       "kind": "anime",
       "sub": "mixed",
@@ -208,9 +209,9 @@
       "proxy": {
         "referer": "https://play.app/",
         "hosts": [
-          "play.anidb.app",
-          "anidb.app",
-          "anilab2.amdapi.click"
+          "api.kyotoplayer.com",
+          "anilab2.amdapi.click",
+          "b1.xlsbox.com"
         ]
       },
       "enabledByDefault": true

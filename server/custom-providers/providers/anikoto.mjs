@@ -1,18 +1,10 @@
-const BASE = 'https://anikototv.to'
+const SITE_HOSTS = ['https://anikototv.to', 'https://anikoto.cz']
 const MEGAPLAY_BASE = 'https://megaplay.buzz'
 const UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36'
+  'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36'
 
-const MEGAPLAY_KEY = 'i?LMTAx0Q6,:}50U'
-const MEGAPLAY_IV = "W0;27ToaUpl_P%'c"
-
-const HEADERS = {
-  'User-Agent': UA,
-  Accept:
-    'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-  'Accept-Language': 'en-US,en;q=0.9',
-  Referer: `${BASE}/`,
-}
+const DEFAULT_MEGA_KEY = 'i?LMTAx0Q6,:}50U'
+const DEFAULT_MEGA_IV = "W0;27ToaUpl_P%'c"
 
 function cleanSlug(input) {
   let s = String(input || '').trim()
@@ -30,22 +22,55 @@ function normalizeSubs(tracks) {
     if (t.kind && t.kind !== 'captions' && t.kind !== 'subtitles') continue
     seen.add(t.file)
     const label = t.label || 'English'
-    const lang = /english/i.test(label) ? 'en' : label
-    out.push({ language: lang, label, url: t.file })
+    out.push({ language: /english/i.test(label) ? 'en' : label, label, url: t.file })
   }
   return out.length ? out : undefined
 }
 
 export default function createProvider(ctx) {
   const { cache, logger, cheerio, proxyUrl, crypto: dangoCrypto, resolveBestShowId } = ctx
+  let activeHost = SITE_HOSTS[0]
 
-  async function fetchText(url, extraHeaders = {}, timeout = 15000) {
-    const res = await fetch(url, {
-      headers: { ...HEADERS, ...extraHeaders },
-      signal: AbortSignal.timeout(timeout),
-    })
-    if (!res.ok) return null
-    return await res.text()
+  async function fetchSite(pathStr, extraHeaders = {}, timeout = 15000) {
+    const hosts = [activeHost, ...SITE_HOSTS.filter((h) => h !== activeHost)]
+    for (const host of hosts) {
+      try {
+        const res = await fetch(`${host}${pathStr}`, {
+          headers: {
+            'User-Agent': UA,
+            Accept: 'text/html,application/xhtml+xml,application/json,*/*',
+            'Accept-Language': 'en-US,en;q=0.9',
+            Referer: `${host}/`,
+            ...extraHeaders,
+          },
+          signal: AbortSignal.timeout(timeout),
+        })
+        if (res.ok) {
+          activeHost = host
+          return { text: await res.text(), host }
+        }
+      } catch {
+        // try mirror
+      }
+    }
+    return null
+  }
+
+  async function fetchMegaKeys() {
+    try {
+      const res = await fetch(`${MEGAPLAY_BASE}/lib/app.main.js`, {
+        headers: { 'User-Agent': UA, Referer: `${MEGAPLAY_BASE}/` },
+        signal: AbortSignal.timeout(8000),
+      })
+      if (!res.ok) return null
+      const js = await res.text()
+      const km = js.match(/DOMAINS_ENC_KEY\s*=\s*["']([^"']+)["']/)
+      const im = js.match(/DOMAINS_ENC_IV\s*=\s*["']([^"']+)["']/)
+      if (km && im) return { key: km[1], iv: im[1] }
+    } catch {
+      // ignore
+    }
+    return null
   }
 
   async function search({ query, page = 1 }) {
@@ -55,10 +80,11 @@ export default function createProvider(ctx) {
     const cached = cache.get(cacheKey)
     if (cached) return cached
 
-    const url =
-      `${BASE}/search?keyword=${encodeURIComponent(q)}` + (page > 1 ? `&page=${page}` : '')
-    const html = await fetchText(url)
-    if (!html) return []
+    const hit = await fetchSite(
+      `/search?keyword=${encodeURIComponent(q)}` + (page > 1 ? `&page=${page}` : '')
+    )
+    if (!hit?.text) return []
+    const { text: html, host } = hit
 
     const $ = cheerio.load(html)
     const results = []
@@ -69,17 +95,14 @@ export default function createProvider(ctx) {
       let aTag = card.find('a.name, a.d-title').first()
       if (!aTag.length) aTag = card.find('a[href*="/watch/"]').first()
       if (!aTag.length) return
-      const href = aTag.attr('href') || ''
-      const slug = cleanSlug(href)
+      const slug = cleanSlug(aTag.attr('href') || '')
       if (!slug || seen.has(slug)) return
       seen.add(slug)
 
       const title = (aTag.text() || aTag.attr('title') || slug).trim()
       const img = card.find('img').first()
       let poster = img.attr('src') || img.attr('data-src') || ''
-      if (poster && !poster.startsWith('http')) {
-        poster = new URL(poster, BASE).href
-      }
+      if (poster && !poster.startsWith('http')) poster = new URL(poster, host).href
       results.push({
         _id: slug,
         id: slug,
@@ -90,26 +113,9 @@ export default function createProvider(ctx) {
       })
     })
 
-    if (!results.length) {
-      const re = /<a\s+class="name\s+d-title"\s+href="([^"]+)"[^>]*>([^<]+)<\/a>/g
-      let m
-      while ((m = re.exec(html)) !== null) {
-        const slug = cleanSlug(m[1])
-        if (!slug || seen.has(slug)) continue
-        seen.add(slug)
-        const title = m[2].trim()
-        results.push({ _id: slug, id: slug, name: title, englishName: title })
-      }
-    }
-
     const qNorm = q.toLowerCase()
     results.sort((a, b) => {
-      const rank = (t) => {
-        const s = t.toLowerCase()
-        if (s === qNorm) return 0
-        if (s.includes(qNorm)) return 1
-        return 2
-      }
+      const rank = (t) => (t.toLowerCase() === qNorm ? 0 : t.toLowerCase().includes(qNorm) ? 1 : 2)
       return rank(a.name) - rank(b.name)
     })
 
@@ -122,30 +128,28 @@ export default function createProvider(ctx) {
     const cached = cache.get(cacheKey)
     if (cached) return cached
 
-    const watchUrl = `${BASE}/watch/${encodeURIComponent(slug)}/ep-1`
     let realId = /^\d+$/.test(slug) ? slug : ''
     if (!realId) {
-      const watchHtml = await fetchText(watchUrl)
-      if (!watchHtml) return []
-      const m = watchHtml.match(/mangaId\s*=\s*(\d+)/) || watchHtml.match(/data-id="(\d+)"/)
+      const watchHit = await fetchSite(`/watch/${encodeURIComponent(slug)}/ep-1`)
+      if (!watchHit?.text) return []
+      const m = watchHit.text.match(/mangaId\s*=\s*(\d+)/) || watchHit.text.match(/data-id="(\d+)"/)
       realId = m ? m[1] : ''
     }
     if (!realId) return []
 
-    const listText = await fetchText(`${BASE}/ajax/episode/list/${realId}`, {
+    const listHit = await fetchSite(`/ajax/episode/list/${realId}`, {
       'X-Requested-With': 'XMLHttpRequest',
-      Referer: watchUrl,
+      Referer: `${activeHost}/watch/${encodeURIComponent(slug)}/ep-1`,
     })
-    if (!listText) return []
+    if (!listHit?.text) return []
 
     let data
     try {
-      data = JSON.parse(listText)
+      data = JSON.parse(listHit.text)
     } catch {
       return []
     }
-    const htmlContent =
-      typeof data?.result === 'string' ? data.result : data?.result?.html || ''
+    const htmlContent = typeof data?.result === 'string' ? data.result : data?.result?.html || ''
     if (!htmlContent) return []
 
     const $ = cheerio.load(htmlContent)
@@ -179,50 +183,59 @@ export default function createProvider(ctx) {
     }
   }
 
-  async function resolveMegaPlay(embedUrl) {
-    const html = await fetchText(embedUrl, { Referer: `${BASE}/` })
-    let playerId = ''
-    if (html) {
-      const m = html.match(/data-id="(\d+)"/) || html.match(/data-realid="(\d+)"/)
-      if (m) playerId = m[1]
-    }
-    if (!playerId) {
-      const mUrl = embedUrl.match(/\/(\d+)(?:\/|\?|$)/)
-      if (mUrl) playerId = mUrl[1]
-    }
+  async function resolveMegaPlay(embedUrl, mode = 'sub') {
+    const normalized =
+      mode === 'dub' && embedUrl.endsWith('/sub')
+        ? embedUrl.slice(0, -4) + '/dub'
+        : mode !== 'dub' && embedUrl.endsWith('/dub')
+          ? embedUrl.slice(0, -4) + '/sub'
+          : embedUrl
+
+    const resHtml = await fetch(normalized, {
+      headers: { 'User-Agent': UA, Referer: `${activeHost}/` },
+      signal: AbortSignal.timeout(12000),
+    })
+    const html = resHtml.ok ? await resHtml.text() : ''
+    let playerId = (html.match(/data-id="(\d+)"/) || html.match(/data-realid="(\d+)"/))?.[1] || ''
+    if (!playerId) playerId = normalized.match(/\/(\d+)(?:\/|\?|$)/)?.[1] || ''
     if (!playerId) return null
 
-    const srcText = await fetchText(`${MEGAPLAY_BASE}/stream/getSourcesNew?id=${playerId}`, {
-      'X-Requested-With': 'XMLHttpRequest',
-      Referer: embedUrl,
-    })
-    if (!srcText) return null
-    let json
-    try {
-      json = JSON.parse(srcText)
-    } catch {
-      return null
-    }
+    const srcRes = await fetch(
+      `${MEGAPLAY_BASE}/stream/getSourcesNew?id=${playerId}&type=${mode === 'dub' ? 'dub' : 'sub'}`,
+      {
+        headers: {
+          'User-Agent': UA,
+          Accept: 'application/json, text/plain, */*',
+          Referer: normalized,
+          Origin: MEGAPLAY_BASE,
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        signal: AbortSignal.timeout(12000),
+      }
+    )
+    if (!srcRes.ok) return null
+    const json = await srcRes.json()
 
     let m3u8 = ''
     if (typeof json.enc === 'string' && json.enc) {
-      const dec = dangoCrypto.aes256CbcDecryptJson(json.enc, MEGAPLAY_KEY, MEGAPLAY_IV)
+      let dec = dangoCrypto.aes256CbcDecryptJson(json.enc, DEFAULT_MEGA_KEY, DEFAULT_MEGA_IV)
+      if (!dec) {
+        const dynamic = await fetchMegaKeys()
+        if (dynamic) dec = dangoCrypto.aes256CbcDecryptJson(json.enc, dynamic.key, dynamic.iv)
+      }
       if (dec && typeof dec === 'object') m3u8 = dec.file || dec.url || ''
       else if (typeof dec === 'string' && dec.startsWith('http')) m3u8 = dec
     }
     if (!m3u8) {
-      if (Array.isArray(json.sources) && json.sources[0]) {
-        m3u8 = json.sources[0].file || json.sources[0].url || ''
-      } else if (json.sources && typeof json.sources === 'object') {
-        m3u8 = json.sources.file || json.sources.url || ''
-      }
+      m3u8 =
+        json.file ||
+        (Array.isArray(json.sources) ? json.sources[0]?.file || json.sources[0]?.url : '') ||
+        json.sources?.file ||
+        json.sources?.url ||
+        ''
     }
     if (!m3u8) return null
-    return {
-      m3u8,
-      referer: `${MEGAPLAY_BASE}/`,
-      subtitles: normalizeSubs(json.tracks),
-    }
+    return { m3u8, referer: `${MEGAPLAY_BASE}/`, subtitles: normalizeSubs(json.tracks) }
   }
 
   async function getStreamUrls(showId, episodeNumber, mode = 'sub') {
@@ -238,21 +251,20 @@ export default function createProvider(ctx) {
     const ep = eps.find((e) => e.number === epNum)
     if (!ep?.dataIds) return null
 
-    const watchReferer = `${BASE}/watch/${encodeURIComponent(slug)}/ep-${epNum}`
-    const srvText = await fetchText(
-      `${BASE}/ajax/server/list?servers=${encodeURIComponent(ep.dataIds)}`,
-      { 'X-Requested-With': 'XMLHttpRequest', Referer: watchReferer }
-    )
-    if (!srvText) return null
+    const watchReferer = `${activeHost}/watch/${encodeURIComponent(slug)}/ep-${epNum}`
+    const srvHit = await fetchSite(`/ajax/server/list?servers=${encodeURIComponent(ep.dataIds)}`, {
+      'X-Requested-With': 'XMLHttpRequest',
+      Referer: watchReferer,
+    })
+    if (!srvHit?.text) return null
 
     let srvData
     try {
-      srvData = JSON.parse(srvText)
+      srvData = JSON.parse(srvHit.text)
     } catch {
       return null
     }
-    const srvHtml =
-      typeof srvData?.result === 'string' ? srvData.result : srvData?.result?.html || ''
+    const srvHtml = typeof srvData?.result === 'string' ? srvData.result : srvData?.result?.html || ''
     const $ = cheerio.load(srvHtml)
     const servers = []
     $('li[data-link-id]').each((_, el) => {
@@ -270,18 +282,18 @@ export default function createProvider(ctx) {
     const sources = []
     for (const s of ordered.slice(0, 4)) {
       try {
-        const getText = await fetchText(
-          `${BASE}/ajax/server?get=${encodeURIComponent(s.linkId)}`,
-          { 'X-Requested-With': 'XMLHttpRequest', Referer: watchReferer }
-        )
-        if (!getText) continue
-        const gJson = JSON.parse(getText)
+        const gHit = await fetchSite(`/ajax/server?get=${encodeURIComponent(s.linkId)}`, {
+          'X-Requested-With': 'XMLHttpRequest',
+          Referer: watchReferer,
+        })
+        if (!gHit?.text) continue
+        const gJson = JSON.parse(gHit.text)
         const embedUrl =
           typeof gJson?.result === 'string' ? gJson.result : gJson?.result?.url || ''
         if (!embedUrl) continue
 
         if (/megaplay|vidstream/i.test(embedUrl)) {
-          const resolved = await resolveMegaPlay(embedUrl)
+          const resolved = await resolveMegaPlay(embedUrl, mode)
           if (resolved?.m3u8) {
             sources.push({
               sourceName: `Anikoto ${s.name}`,

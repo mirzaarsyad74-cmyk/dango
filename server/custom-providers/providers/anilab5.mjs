@@ -1,4 +1,7 @@
 const REANIME_API = 'https://api.reanime.to/api/v1'
+const REANIME_BASE = 'https://reanime.to'
+const ENC_DEC_BASE = 'https://enc-dec.app'
+const FLIXCLOUD_BASE = 'https://flixcloud.cc'
 const ANISURGE_FEC_API = 'https://fec.anisurge.lol/api'
 const DEFAULT_REFERER = 'https://megaplay.buzz/'
 const UA =
@@ -43,12 +46,12 @@ export default function createProvider(ctx) {
   const { cache, logger, scraping, proxyUrl, resolveBestShowId } = ctx
   const anilistMap = new Map()
 
-  async function getJson(url, timeout = 9000) {
+  async function getJson(url, timeout = 8000) {
     try {
       const r = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(timeout) })
       if (r.ok) return await r.json()
     } catch {
-      // fallback to gotScraping for CF/TLS
+      // fallback
     }
     try {
       const r = await scraping.fetch({ url, headers: HEADERS, timeout: { request: timeout } })
@@ -149,6 +152,87 @@ export default function createProvider(ctx) {
     return result
   }
 
+  async function resolveReanimeFlix(alId, ep, aud) {
+    try {
+      const r = await fetch(`${REANIME_BASE}/api/flix/${alId}/${ep}`, {
+        headers: { 'User-Agent': UA, Accept: 'application/json' },
+        signal: AbortSignal.timeout(10000),
+      })
+      if (!r.ok) return []
+      const data = await r.json()
+      const servers = Array.isArray(data?.servers) ? data.servers : []
+      const matched = servers.filter((s) => String(s.dataType || 'sub').toLowerCase() === aud)
+      const targets = matched.length ? matched : servers
+      const out = []
+      for (const srv of targets.slice(0, 2)) {
+        if (!srv?.dataLink) continue
+        const rHtml = await fetch(srv.dataLink, {
+          headers: { 'User-Agent': UA, Referer: `${REANIME_BASE}/` },
+          signal: AbortSignal.timeout(10000),
+        })
+        if (!rHtml.ok) continue
+        const html = await rHtml.text()
+        const m = html.match(/type:\s*"data",\s*data:\s*(\{[\s\S]*?\})\s*,\s*uses:/)
+        if (!m) continue
+        const jsonStr = m[1].replace(
+          /([{,])\s*([a-zA-Z_$][a-zA-Z0-9_$]*)\s*:\s*(?=["'\[{0-9tfn\-])/g,
+          '$1"$2":'
+        )
+        const dataObj = JSON.parse(jsonStr)
+        const rawSubs = dataObj.subtitles || []
+        delete dataObj.subtitles
+        const tokJson = await (
+          await fetch(`${ENC_DEC_BASE}/api/dec-flixcloud?type=token`, {
+            method: 'POST',
+            headers: { 'User-Agent': UA, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ data: dataObj }),
+            signal: AbortSignal.timeout(10000),
+          })
+        ).json()
+        if (tokJson?.status !== 200 || !tokJson?.result?.token) continue
+        const { token, context } = tokJson.result
+        const streamResponse = await (
+          await fetch(`${FLIXCLOUD_BASE}/api/m3u8/${token}`, {
+            headers: { 'User-Agent': UA, Referer: `${FLIXCLOUD_BASE}/` },
+            signal: AbortSignal.timeout(10000),
+          })
+        ).json()
+        const stJson = await (
+          await fetch(`${ENC_DEC_BASE}/api/dec-flixcloud?type=stream`, {
+            method: 'POST',
+            headers: { 'User-Agent': UA, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ data: { context, stream_response: streamResponse } }),
+            signal: AbortSignal.timeout(10000),
+          })
+        ).json()
+        const streamUrl = stJson?.result?.stream
+        if (!streamUrl) continue
+        const wPayload = stJson?.result?.context?.w_payload || ''
+        const finalM3u8 =
+          `${ENC_DEC_BASE}/api/parse-flixcloud?url=${encodeURIComponent(streamUrl)}` +
+          `&w_payload=${encodeURIComponent(wPayload)}`
+        out.push({
+          sourceName: `AniLab5 ReAnime ${srv.serverName || 'HD'}`,
+          links: [
+            {
+              resolutionStr: '1080p',
+              link: finalM3u8,
+              hls: true,
+              headers: { Referer: `${FLIXCLOUD_BASE}/` },
+            },
+          ],
+          subtitles: normalizeSubs(rawSubs),
+          type: 'player',
+          actualEpisodeNumber: ep,
+        })
+      }
+      return out
+    } catch (err) {
+      logger.debug({ err: err.message }, '[AniLab5] ReAnime Flix fallback failed')
+      return []
+    }
+  }
+
   async function getStreamUrls(showId, episodeNumber, mode = 'sub') {
     const ep = String(episodeNumber || '1').trim()
     const aud = mode === 'dub' ? 'dub' : 'sub'
@@ -160,14 +244,14 @@ export default function createProvider(ctx) {
     if (cached) return cached
 
     const sources = []
-    for (const src of SOURCE_CANDIDATES) {
+    for (const src of SOURCE_CANDIDATES.slice(0, 2)) {
       const qs = new URLSearchParams({
         action: 'batch_scrape',
         anilistId: alId,
         episode: ep,
         source: src,
       })
-      const data = await getJson(`${ANISURGE_FEC_API}?${qs}`, 7000)
+      const data = await getJson(`${ANISURGE_FEC_API}?${qs}`, 5000)
       if (!data || typeof data !== 'object') continue
       const bucket = data[aud]?.streams || []
       for (const st of bucket) {
@@ -195,9 +279,10 @@ export default function createProvider(ctx) {
     }
 
     if (!sources.length) {
-      logger.debug({ showId, alId, ep }, '[AniLab5] fec.anisurge.lol returned no streams')
-      return null
+      sources.push(...(await resolveReanimeFlix(alId, ep, aud)))
     }
+
+    if (!sources.length) return null
     cache.set(cacheKey, sources, 900)
     return sources
   }
