@@ -6,7 +6,7 @@
   transform: translateX(-50%);
   width: 100%;
   max-width: var(--max-width, 520px);
-  z-index: 1045;
+  z-index: 390;
   padding: 0 12px calc(8px + env(safe-area-inset-bottom, 0px)) 12px;
   pointer-events: none;
 }

@@ -10,8 +10,22 @@ import { Button } from '../common/Button'
 import { useMatureConsent } from '../../hooks/useMatureConsent'
 import styles from './AnimeInfo.module.css'
 import AnimeMetaDetails from './AnimeMetaDetails'
+import AnimeCharacters from './AnimeCharacters'
 import SynopsisText from './SynopsisText'
 import QueueOptionsButton from './QueueOptionsButton'
+import toast from 'react-hot-toast'
+import {
+  ALERTS_CHANGED_EVENT,
+  addWatchAlert,
+  hasWatchAlert,
+  isAndroidApp,
+  markNotified,
+  openDeviceNotificationSettings,
+  removeWatchAlert,
+  requestNotifPermission,
+  sendAnimeAlert,
+  verifySourceAvailable,
+} from '../../lib/animeNotifications'
 
 export default function AnimeInfo() {
   const { id: showId } = useParams<{ id: string }>()
@@ -22,6 +36,74 @@ export default function AnimeInfo() {
 
   const { showMeta, loadingMeta, toggleWatchlist, inWatchlist } = useAnimeInfoData(showId)
   const { hasConsent: hasMatureConsent, grant: grantMatureConsent } = useMatureConsent()
+  const [alertSubscribed, setAlertSubscribed] = useState(() => hasWatchAlert(showId))
+  const [checkingSource, setCheckingSource] = useState(false)
+
+  useEffect(() => {
+    const sync = () => setAlertSubscribed(hasWatchAlert(showMeta?.id || showId))
+    sync()
+    window.addEventListener(ALERTS_CHANGED_EVENT, sync)
+    return () => window.removeEventListener(ALERTS_CHANGED_EVENT, sync)
+  }, [showMeta?.id, showId])
+
+  const handleToggleAlert = async () => {
+    const targetId = showMeta?.id || showId
+    if (!targetId || !showMeta?.name) return
+
+    if (alertSubscribed) {
+      removeWatchAlert(targetId)
+      setAlertSubscribed(false)
+      toast('Source alert removed', { icon: '🔕' })
+      return
+    }
+
+    const perm = await requestNotifPermission()
+    if (perm === 'denied') {
+      toast.error(
+        isAndroidApp()
+          ? 'Notification permission denied. Enable it in Android Settings.'
+          : 'Notification permission blocked in browser settings.'
+      )
+      if (isAndroidApp()) openDeviceNotificationSettings()
+      return
+    }
+
+    addWatchAlert({
+      showId: targetId,
+      name: showMeta.name,
+      thumbnail: showMeta.thumbnail,
+      isAdult: showMeta.isAdult === true,
+    })
+    setAlertSubscribed(true)
+
+    setCheckingSource(true)
+    try {
+      const check = await verifySourceAvailable(targetId, undefined, showMeta.isAdult === true)
+      if (check.available) {
+        const tag = `source:${targetId}:${check.episodeNumber}`
+        markNotified(tag)
+        sendAnimeAlert({
+          title: `Ready to Watch: ${showMeta.name}`,
+          body: `Episode ${check.episodeNumber} is available with ${check.sourceCount} ${
+            check.sourceCount === 1 ? 'source' : 'sources'
+          } (${check.sourceName}).`,
+          openPath: `/watch/${targetId}/${check.episodeNumber}`,
+          tag,
+          icon: showMeta.thumbnail,
+          onNavigate: (path) => navigate(path),
+        })
+        toast.success(
+          `Available now! Ep ${check.episodeNumber} has ${check.sourceCount} playable ${
+            check.sourceCount === 1 ? 'source' : 'sources'
+          }.`
+        )
+      } else {
+        toast.success('Alert enabled — you will be notified when a playable source is available.')
+      }
+    } finally {
+      setCheckingSource(false)
+    }
+  }
 
   useEffect(() => {
     if (showId && showMeta?.id && showMeta.id !== showId) {
@@ -30,7 +112,7 @@ export default function AnimeInfo() {
   }, [showId, showMeta, navigate, location.state])
 
   useEffect(() => {
-    document.title = showMeta?.name ? `${showMeta.name} - dango` : 'Anime - dango'
+    document.title = showMeta?.name ? showMeta.name : 'Anime'
   }, [showMeta?.name])
 
   const getDisplayTitle = () => {
@@ -186,6 +268,22 @@ export default function AnimeInfo() {
                 {inWatchlist ? <Icon name="check" size={14} /> : <Icon name="plus" size={14} />}
                 {inWatchlist ? 'In Watchlist' : 'Add to Watchlist'}
               </button>
+              <button
+                className={`${styles.watchlistBtn} ${alertSubscribed ? styles.alertActive : ''}`}
+                onClick={() => void handleToggleAlert()}
+                disabled={checkingSource}
+              >
+                <Icon
+                  name={checkingSource ? 'spinner' : 'bell'}
+                  size={14}
+                  className={checkingSource ? styles.spinIcon : undefined}
+                />
+                {checkingSource
+                  ? 'Checking Sources…'
+                  : alertSubscribed
+                    ? 'Alert Active'
+                    : 'Notify Me'}
+              </button>
               <QueueOptionsButton
                 showId={showId}
                 showName={showMeta.name || showMeta.names?.romaji}
@@ -200,6 +298,14 @@ export default function AnimeInfo() {
           </div>
         </div>
       </div>
+
+      <AnimeCharacters
+        anilistId={showMeta.anilistId}
+        showId={showMeta.id || showId}
+        title={showMeta.name}
+        romajiTitle={showMeta.names?.romaji}
+        englishTitle={showMeta.names?.english}
+      />
 
       {matureBlocked && (
         <Modal isOpen title="Content Warning" onClose={() => navigate('/')}>

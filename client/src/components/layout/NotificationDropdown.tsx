@@ -26,6 +26,16 @@ import { useQueryClient } from '@tanstack/react-query'
 import styles from './Notification.module.css'
 import { qk } from '../../lib/queryKeys'
 import { truncate } from '../../lib/utils'
+import {
+  ALERTS_CHANGED_EVENT,
+  getNotifPermission,
+  isAlertsEnabled,
+  isAndroidApp,
+  openDeviceNotificationSettings,
+  requestNotifPermission,
+  setAlertsEnabled,
+  type NotifPermissionState,
+} from '../../lib/animeNotifications'
 
 interface NotificationDropdownProps {
   onClose: () => void
@@ -51,7 +61,30 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onClose }) 
   const queryClient = useQueryClient()
   const [activeTab, setActiveTab] = useState<'releases' | 'info'>('releases')
   const [fullMessageId, setFullMessageId] = useState<string | null>(null)
+  const [notifPerm, setNotifPerm] = useState<NotifPermissionState>(() => getNotifPermission())
+  const [alertsOn, setAlertsOn] = useState<boolean>(() => isAlertsEnabled())
+  const [requestingPerm, setRequestingPerm] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const sync = () => {
+      setNotifPerm(getNotifPermission())
+      setAlertsOn(isAlertsEnabled())
+    }
+    window.addEventListener(ALERTS_CHANGED_EVENT, sync)
+    return () => window.removeEventListener(ALERTS_CHANGED_EVENT, sync)
+  }, [])
+
+  const handleEnableAlerts = async () => {
+    setRequestingPerm(true)
+    try {
+      const next = await requestNotifPermission()
+      setNotifPerm(next)
+      setAlertsOn(isAlertsEnabled())
+    } finally {
+      setRequestingPerm(false)
+    }
+  }
 
   useEffect(() => {
     dropdownRef.current?.focus()
@@ -150,6 +183,72 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onClose }) 
           Info{infoNotifications.length > 0 ? ` (${infoNotifications.length})` : ''}
         </button>
       </div>
+
+      {notifPerm !== 'unsupported' && (
+        <div
+          className={`${styles.permBanner} ${
+            notifPerm === 'granted' && alertsOn
+              ? styles.permBannerActive
+              : notifPerm === 'denied'
+                ? styles.permBannerDenied
+                : ''
+          }`}
+        >
+          <div className={styles.permCopy}>
+            <span className={styles.permTitle}>
+              {notifPerm === 'granted'
+                ? alertsOn
+                  ? 'Source Alerts ON'
+                  : 'Source Alerts Paused'
+                : notifPerm === 'denied'
+                  ? 'Notifications Blocked'
+                  : 'Episode & Source Alerts'}
+            </span>
+            <span className={styles.permDesc}>
+              {notifPerm === 'granted'
+                ? 'Notifies only when playable sources exist'
+                : notifPerm === 'denied'
+                  ? isAndroidApp()
+                    ? 'Allow notifications in Android settings'
+                    : 'Allow notifications in browser settings'
+                  : 'Get alerted when anime is ready to watch'}
+            </span>
+          </div>
+
+          {notifPerm === 'granted' ? (
+            <button
+              type="button"
+              className={`${styles.permBtn} ${alertsOn ? styles.permBtnOn : ''}`}
+              onClick={() => {
+                const next = !alertsOn
+                setAlertsEnabled(next)
+                setAlertsOn(next)
+              }}
+            >
+              {alertsOn ? 'Pause' : 'Resume'}
+            </button>
+          ) : notifPerm === 'denied' ? (
+            isAndroidApp() && (
+              <button
+                type="button"
+                className={styles.permBtn}
+                onClick={() => openDeviceNotificationSettings()}
+              >
+                Settings
+              </button>
+            )
+          ) : (
+            <button
+              type="button"
+              className={`${styles.permBtn} ${styles.permBtnPrimary}`}
+              onClick={() => void handleEnableAlerts()}
+              disabled={requestingPerm}
+            >
+              {requestingPerm ? 'Waiting…' : 'Enable'}
+            </button>
+          )}
+        </div>
+      )}
 
       {releaseTab && !isTv && (
         <div className={styles.discoveryStatusRow}>

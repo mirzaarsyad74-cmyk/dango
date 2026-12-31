@@ -11,7 +11,7 @@
 .heroSection {
   position: relative;
   width: 100%;
-  padding-bottom: var(--space-12);
+  padding-bottom: var(--space-5);
 }
 
 .bannerContainer {
@@ -174,16 +174,9 @@
 .infoColumns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem 2.5rem;
+  gap: 1.25rem;
   border-top: 1px solid var(--border-primary);
-  padding-top: 1.5rem;
-}
-
-@media (min-width: 1100px) {
-  .infoColumns:has(> :last-child:not(:first-child)) {
-    grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr);
-    align-items: start;
-  }
+  padding-top: 1.25rem;
 }
 
 .synopsisSection {
@@ -218,20 +211,24 @@
 /* Actions */
 .actions {
   display: flex;
-  gap: var(--space-4);
+  flex-direction: column;
+  gap: 0.65rem;
   margin-top: auto;
 }
 
 .watchBtn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.6rem;
+  width: 100%;
+  white-space: nowrap;
   background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
   color: var(--accent-text);
-  padding: 0.65rem 1.25rem;
+  padding: 0.72rem 1.25rem;
   border-radius: var(--radius-full);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   border: none;
   cursor: pointer;
   transition: all var(--transition-normal);
@@ -247,14 +244,17 @@
 .watchlistBtn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.6rem;
+  width: 100%;
+  white-space: nowrap;
   background: rgba(255, 255, 255, 0.05);
   color: var(--text-primary);
   border: 1px solid var(--border-secondary);
-  padding: 0.65rem 1.25rem;
+  padding: 0.68rem 1.25rem;
   border-radius: var(--radius-full);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   cursor: pointer;
   transition: all var(--transition-normal);
 }
@@ -268,6 +268,17 @@
   background: color-mix(in srgb, var(--color-success) 10%, transparent);
   border-color: var(--color-success);
   color: var(--color-success);
+}
+
+.watchlistBtn.alertActive {
+  background: rgba(139, 92, 246, 0.16);
+  border-color: rgba(167, 139, 250, 0.65);
+  color: var(--accent-lighter);
+  box-shadow: 0 0 14px rgba(139, 92, 246, 0.22);
+}
+
+.spinIcon {
+  animation: spin 0.9s linear infinite;
 }
 
 /* Details Section */
@@ -525,7 +536,7 @@
 
 @media (max-width: 768px) {
   .heroSection {
-    padding-bottom: var(--space-8);
+    padding-bottom: var(--space-4);
   }
 
   .heroContent {

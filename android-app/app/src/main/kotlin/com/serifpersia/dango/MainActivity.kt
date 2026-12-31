@@ -1,11 +1,16 @@
 package com.serifpersia.dango
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.PictureInPictureParams
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.media.AudioManager
@@ -13,6 +18,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Message
+import android.provider.Settings
 import android.util.Log
 import android.util.Rational
 import android.view.GestureDetector
@@ -47,6 +53,8 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
@@ -69,6 +77,8 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val TAG = "DangoMain"
+        const val CHANNEL_ANIME_ALERTS = "anime_available"
+        const val EXTRA_OPEN_PATH = "extra_open_path"
         private val SLEEP_OPTIONS = listOf(0, 15, 30, 45, 60)
     }
 
@@ -173,6 +183,8 @@ class MainActivity : AppCompatActivity() {
     private var pendingDownloadFileName: String = "dango-backup.db"
 
     private var fileChooserLauncher: ActivityResultLauncher<Intent>? = null
+    private var notificationPermissionLauncher: ActivityResultLauncher<String>? = null
+    private var pendingOpenPath: String? = null
     private var createDocumentLauncher: ActivityResultLauncher<Intent>? = null
 
     private val statusChangeListener: (Boolean) -> Unit = { running ->
@@ -208,6 +220,103 @@ class MainActivity : AppCompatActivity() {
     inner class DangoBridge {
         @JavascriptInterface
         fun isDangoApp(): Boolean = true
+
+        @JavascriptInterface
+        fun getNotificationPermission(): String {
+            return if (Build.VERSION.SDK_INT >= 33) {
+                when {
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                        PackageManager.PERMISSION_GRANTED &&
+                        NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled() -> "granted"
+                    shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) -> "default"
+                    getSharedPreferences(SetupActivity.PREFS_NAME, MODE_PRIVATE)
+                        .getBoolean("notif_perm_requested", false) -> "denied"
+                    else -> "default"
+                }
+            } else {
+                if (NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()) {
+                    "granted"
+                } else {
+                    "denied"
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun requestNotificationPermission() {
+            runOnUiThread {
+                if (Build.VERSION.SDK_INT >= 33) {
+                    val granted =
+                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                            PackageManager.PERMISSION_GRANTED
+                    if (granted && NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()) {
+                        dispatchNotifPermissionResult("granted")
+                        return@runOnUiThread
+                    }
+                    val prefs = getSharedPreferences(SetupActivity.PREFS_NAME, MODE_PRIVATE)
+                    val alreadyRequested = prefs.getBoolean("notif_perm_requested", false)
+                    val shouldRationale =
+                        shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+                    if (!granted && (!alreadyRequested || shouldRationale)) {
+                        prefs.edit().putBoolean("notif_perm_requested", true).apply()
+                        notificationPermissionLauncher?.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        return@runOnUiThread
+                    }
+                }
+                if (!NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()) {
+                    openAppNotificationSettings()
+                } else {
+                    dispatchNotifPermissionResult("granted")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun openNotificationSettings() {
+            runOnUiThread { openAppNotificationSettings() }
+        }
+
+        @JavascriptInterface
+        fun showAnimeNotification(title: String, body: String, openPath: String, tag: String) {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                return
+            }
+            if (!NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()) {
+                return
+            }
+            createAnimeAlertsChannel()
+            val safePath = if (openPath.startsWith("/")) openPath else "/$openPath"
+            val intent = Intent(this@MainActivity, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_OPEN_PATH, safePath)
+            }
+            val notifId = (tag.ifBlank { "$title|$body" }).hashCode().let {
+                if (it == 0 || it == NodeService.NOTIFICATION_ID) 1002 else kotlin.math.abs(it)
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                this@MainActivity,
+                notifId,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val notification = NotificationCompat.Builder(this@MainActivity, CHANNEL_ANIME_ALERTS)
+                .setSmallIcon(R.drawable.ic_notification_dango)
+                .setContentTitle(title.ifBlank { "Episode Available" })
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .build()
+            try {
+                getSystemService(NotificationManager::class.java).notify(notifId, notification)
+            } catch (_: SecurityException) {
+            } catch (_: Exception) {
+            }
+        }
 
         @JavascriptInterface
         fun openExternalPlayer(url: String) {
@@ -401,6 +510,9 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {
             }
         }
+
+        createAnimeAlertsChannel()
+        pendingOpenPath = intent?.getStringExtra(EXTRA_OPEN_PATH)?.takeIf { it.isNotBlank() }
 
         bindViews()
         setupControls()
@@ -621,6 +733,62 @@ class MainActivity : AppCompatActivity() {
                 }
                 saveDownloadToUri(downloadUrl, result.data!!.data!!, pendingDownloadFileName)
             }
+
+        notificationPermissionLauncher =
+            registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                dispatchNotifPermissionResult(if (granted) "granted" else "denied")
+            }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val openPath = intent.getStringExtra(EXTRA_OPEN_PATH)?.takeIf { it.isNotBlank() } ?: return
+        if (serverReady && webViewLoaded) {
+            val target = resolveUrl(openPath)
+            if (target.isNotBlank()) {
+                webView.loadUrl(target)
+            }
+        } else {
+            pendingOpenPath = openPath
+        }
+    }
+
+    private fun createAnimeAlertsChannel() {
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        val channel = NotificationChannel(
+            CHANNEL_ANIME_ALERTS,
+            "Anime & Source Alerts",
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = "Notifies when watched or tracked anime episodes have playable sources"
+        }
+        nm.createNotificationChannel(channel)
+    }
+
+    private fun dispatchNotifPermissionResult(status: String) {
+        try {
+            webView.evaluateJavascript(
+                "window.__onDangoNotifPermission && window.__onDangoNotifPermission('$status')",
+                null
+            )
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun openAppNotificationSettings() {
+        try {
+            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+            Toast.makeText(
+                this,
+                "Enable notifications in Android Settings > Apps.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     private fun setupSwipeRefresh() {
@@ -1693,7 +1861,19 @@ class MainActivity : AppCompatActivity() {
         updateGestureState()
         if (serverReady && !webViewLoaded) {
             webViewLoaded = true
-            webView.loadUrl(url)
+            val deepLink = pendingOpenPath
+            pendingOpenPath = null
+            val targetUrl = if (!deepLink.isNullOrBlank()) {
+                try {
+                    val base = URL(url)
+                    "${base.protocol}://${base.authority}${if (deepLink.startsWith("/")) deepLink else "/$deepLink"}"
+                } catch (_: Exception) {
+                    url
+                }
+            } else {
+                url
+            }
+            webView.loadUrl(targetUrl)
         }
     }
 

@@ -66,17 +66,17 @@
 
 .dropdown {
   position: fixed;
-  top: calc(var(--vv-top, 0px) + var(--header-height, 64px) + var(--space-3));
-  right: max(var(--space-4), calc((100vw - var(--max-width)) / 2 + var(--space-8)));
-  width: min(420px, calc(100vw - 2rem));
-  max-height: min(620px, calc(100vh - var(--header-height, 64px) - 2rem));
-  background: var(--glass-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border-secondary);
+  top: calc(var(--header-height, 64px) + 8px);
+  right: 12px;
+  width: min(420px, calc(100% - 24px));
+  max-height: min(620px, calc(100dvh - var(--header-height, 64px) - 96px));
+  background: rgba(14, 18, 34, 0.88);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xl);
-  z-index: var(--z-header);
+  z-index: calc(var(--z-header) + 10);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -199,6 +199,91 @@
   background: var(--accent-subtle);
   border-color: var(--border-accent);
   color: var(--accent-lighter);
+}
+
+.permBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0.65rem var(--space-4);
+  background: linear-gradient(
+    135deg,
+    rgba(139, 92, 246, 0.14) 0%,
+    rgba(56, 189, 248, 0.08) 100%
+  );
+  border-bottom: 1px solid rgba(139, 92, 246, 0.25);
+  flex-shrink: 0;
+}
+
+.permBannerActive {
+  background: linear-gradient(
+    135deg,
+    rgba(16, 185, 129, 0.13) 0%,
+    rgba(139, 92, 246, 0.08) 100%
+  );
+  border-bottom-color: rgba(16, 185, 129, 0.28);
+}
+
+.permBannerDenied {
+  background: rgba(239, 68, 68, 0.1);
+  border-bottom-color: rgba(239, 68, 68, 0.25);
+}
+
+.permCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.permTitle {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.permDesc {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+  line-height: 1.25;
+}
+
+.permBtn {
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.36rem 0.8rem;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.permBtn:hover:not(:disabled) {
+  border-color: var(--border-accent);
+  background: rgba(139, 92, 246, 0.2);
+}
+
+.permBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.permBtnPrimary {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+  border-color: transparent;
+  color: var(--accent-text);
+  box-shadow: 0 4px 14px var(--accent-glow);
+}
+
+.permBtnOn {
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.12);
 }
 
 .discoveryStatusRow {

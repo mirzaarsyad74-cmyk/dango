@@ -44,6 +44,7 @@ import { useLanAuth } from './contexts/LanAuthContext'
 import LanAuthModal from './components/modals/LanAuthModal'
 import TrackerSyncNotice from './components/common/TrackerSyncNotice'
 import { useSetting } from './hooks/useSettings'
+import { useAnimeAlerts } from './hooks/useAnimeAlerts'
 
 function App() {
   const { isOpen: sidebarOpen, setIsOpen } = useSidebar()
@@ -62,6 +63,7 @@ function App() {
   const virtualKeyboard = useVirtualKeyboard()
   useDiscordPageStatus()
   useDangoAnimation()
+  useAnimeAlerts()
   const { data: frozenSetting } = useSetting('frozenMode')
   const frozen = frozenSetting === 'true' || frozenSetting === true
 
