@@ -192,10 +192,10 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
       />
 
       {view === 'pick' && loading && slowLoad && !profiles.length && !error && !lanLocked && (
-        <section className={styles.gateInner} aria-busy="true" aria-label="Connecting to Dango">
+        <section className={styles.gateInner} aria-busy="true" aria-label="Connecting">
           <div className={styles.connecting}>
             <span className={styles.connectingLogo} aria-hidden="true" />
-            <h1 className={styles.gateTitle}>Connecting to Dango</h1>
+            <h1 className={styles.gateTitle}>Connecting…</h1>
             <span className={styles.connectingDots} aria-hidden="true">
               <span />
               <span />
@@ -207,7 +207,9 @@ export default function ProfileGate({ children }: { children: ReactNode }) {
 
       {view === 'pick' && !loading && (
         <section className={styles.gateInner}>
-          <h1 className={styles.gateTitle}>{profiles.length ? "Who's watching?" : 'Dango'}</h1>
+          <h1 className={styles.gateTitle}>
+            {profiles.length ? "Who's watching?" : error ? 'Connection lost' : 'Profiles'}
+          </h1>
           {profiles.length > 0 && (
             <div className={styles.profileGrid}>
               {profiles.map((profile) => (

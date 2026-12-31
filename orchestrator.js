@@ -521,9 +521,10 @@ async function main() {
     })
   } else {
     const serverPath = path.join(SERVER_DIR, 'dist', 'server.js')
+    const maxHeapMb = Number(process.env.DANGO_MAX_HEAP_MB) || 1024
     serverProcess = spawn(
       'node',
-      ['--max-old-space-size=512', serverPath],
+      [`--max-old-space-size=${maxHeapMb}`, serverPath],
       spawnOpts(SERVER_DIR, {
         NODE_ENV: 'production',
         INTERNAL_SHUTDOWN_TOKEN: shutdownToken,
