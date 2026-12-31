@@ -50,24 +50,29 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: 320px 1fr;
-  gap: var(--space-10);
-  max-width: 1200px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  width: 100%;
+  max-width: var(--max-width);
   margin: 0 auto;
-  padding: var(--space-16) var(--space-6) 0;
-  align-items: flex-start;
+  padding: calc(var(--header-height) + 12px) 14px 0;
+  align-items: stretch;
 }
 
 /* Poster */
 .posterContainer {
-  position: sticky;
-  top: 120px;
+  position: relative;
+  top: 0;
+  width: min(210px, 58%);
+  margin: 0 auto;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.55),
+    0 0 28px rgba(139, 92, 246, 0.22);
   transform: translateY(0);
-  animation: floatIn 0.8s var(--ease-spring);
-  border: 1px solid var(--border-secondary);
+  animation: floatIn 0.6s var(--ease-spring);
+  border: 1px solid var(--glass-border);
 }
 
 .poster {
@@ -355,11 +360,11 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: 320px 1fr;
-  gap: var(--space-10);
-  max-width: 1200px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  max-width: var(--max-width);
   margin: 0 auto;
-  padding: var(--space-16) var(--space-6) 0;
+  padding: calc(var(--header-height) + 12px) 14px 0;
 }
 
 .skeletonPoster {

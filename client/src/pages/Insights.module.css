@@ -51,12 +51,12 @@
 
 .statsGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: var(--space-6);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-4);
   row-gap: 0;
-  margin-bottom: var(--space-10);
+  margin-bottom: var(--space-6);
   border-top: 1px solid var(--border-primary);
-  animation: slideUpIn 0.45s var(--ease-smooth);
+  animation: slideUpIn 0.45s var(--ease-glass);
 }
 
 .statCard {

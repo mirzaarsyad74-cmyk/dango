@@ -48,7 +48,7 @@ class SetupActivity : AppCompatActivity() {
         const val KEY_INSTALLED_VERSION = "installed_version"
         const val KEY_BUNDLED_VERSION = "bundled_custom_version"
         const val BUNDLED_ASSET_NAME = "dango-custom.tgz"
-        const val BUNDLED_CUSTOM_VERSION = "4.2.0-animereborn-9"
+        const val BUNDLED_CUSTOM_VERSION = "4.2.0-animereborn-10"
         const val KEY_WEBVIEW_ENABLED = "webview_enabled"
         const val KEY_ANILIST_THEME = "anilist_theme"
         const val NPM_REGISTRY = "https://registry.npmjs.org/@serifpersia/dango/latest"

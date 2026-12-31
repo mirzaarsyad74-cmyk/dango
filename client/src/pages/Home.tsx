@@ -16,6 +16,7 @@ import SectionSelect from '../components/common/SectionSelect'
 import QueueRail from '../components/player/QueueRail'
 import {
   usePaginatedCurrentSeason,
+  usePaginatedSearchAnime,
   useAllContinueWatching,
   useRemoveFromWatchlist,
   useSpotlightBanners,
@@ -25,6 +26,7 @@ import {
   useReorderQueue,
   useThisWeekSchedule,
 } from '../hooks/useAnimeData'
+import Icon from '../components/common/Icon'
 import type { SpotlightSource } from '../hooks/useAnimeData'
 import { useTitlePreference } from '../contexts/TitlePreferenceContext'
 import type { AnimeShow } from '../types/player'
@@ -56,6 +58,11 @@ const Home: React.FC = () => {
   const queryClient = useQueryClient()
   const trpc = useTRPC()
   const [page, setPage] = React.useState(1)
+  const [allAnimePage, setAllAnimePage] = useState(1)
+  const [allAnimeQuery, setAllAnimeQuery] = useState('')
+  const [debouncedAllQuery, setDebouncedAllQuery] = useState('')
+  const [allAnimeSort, setAllAnimeSort] = useState('POPULARITY_DESC')
+  const allAnimeRef = useRef<HTMLElement>(null)
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
     return (profileStorage.getItem('home_activeTab') as ActiveTab) || 'latest'
   })
@@ -84,8 +91,34 @@ const Home: React.FC = () => {
   const reorderQueue = useReorderQueue()
 
   useEffect(() => {
-    document.title = 'Home - dango'
+    document.title = 'Home'
   }, [])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedAllQuery(allAnimeQuery.trim())
+      setAllAnimePage(1)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [allAnimeQuery])
+
+  const allAnimeQueryString = useMemo(() => {
+    const p = new URLSearchParams()
+    if (debouncedAllQuery) p.set('query', debouncedAllQuery)
+    p.set('sortBy', allAnimeSort)
+    return p.toString()
+  }, [debouncedAllQuery, allAnimeSort])
+
+  const { data: allAnimeData, isLoading: loadingAllAnime } = usePaginatedSearchAnime(
+    allAnimeQueryString,
+    allAnimePage,
+    18
+  )
+  const allAnimeList = useMemo(
+    () => (Array.isArray(allAnimeData) ? (allAnimeData as AnimeShow[]) : []),
+    [allAnimeData]
+  )
+  const allAnimeHasNext = allAnimeList.length >= 18
 
   const { data: thisWeekList, isLoading: loadingThisWeek } = useThisWeekSchedule()
 
@@ -385,6 +418,86 @@ const Home: React.FC = () => {
           />
 
           <div>{renderTabContent()}</div>
+
+          <section className={styles.allAnimeSection} ref={allAnimeRef}>
+            <div className={styles.allAnimeHeader}>
+              <div className="title-stack">
+                <div className="section-eyebrow">Full catalog</div>
+                <div className="section-title" style={{ marginBottom: 0 }}>
+                  All Anime
+                </div>
+              </div>
+              <SectionSelect
+                ariaLabel="Sort all anime"
+                width={118}
+                value={allAnimeSort}
+                onChange={(val) => {
+                  setAllAnimeSort(val)
+                  setAllAnimePage(1)
+                }}
+                options={[
+                  { value: 'POPULARITY_DESC', label: 'Popular' },
+                  { value: 'TRENDING_DESC', label: 'Trending' },
+                  { value: 'SCORE_DESC', label: 'Top Rated' },
+                  { value: 'START_DATE_DESC', label: 'Newest' },
+                ]}
+              />
+            </div>
+
+            <div className={styles.allAnimeSearchBar}>
+              <Icon name="search" size={16} />
+              <input
+                type="search"
+                className={styles.allAnimeSearchInput}
+                value={allAnimeQuery}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  setAllAnimeQuery((e.target as HTMLInputElement).value)
+                }
+                placeholder="Search all anime…"
+                aria-label="Search all anime"
+              />
+              {allAnimeQuery && (
+                <button
+                  type="button"
+                  className={styles.allAnimeClearBtn}
+                  onClick={() => setAllAnimeQuery('')}
+                  aria-label="Clear search"
+                >
+                  <Icon name="times" size={14} />
+                </button>
+              )}
+            </div>
+
+            <div className={`grid-container ${styles.seasonGrid}`} style={{ minHeight: '260px' }}>
+              {loadingAllAnime ? (
+                <SkeletonGrid count={12} />
+              ) : allAnimeList.length > 0 ? (
+                allAnimeList.map((anime) => <AnimeCard key={anime._id} anime={anime} />)
+              ) : (
+                <p className={styles.allAnimeEmpty}>
+                  No anime found for &ldquo;{debouncedAllQuery}&rdquo;.
+                </p>
+              )}
+            </div>
+
+            <div className={styles.allAnimePager}>
+              <div className={styles['pagination-controls']}>
+                <Pagination
+                  page={allAnimePage}
+                  canGoNext={allAnimeHasNext}
+                  onChange={(p) => {
+                    setAllAnimePage(p)
+                    if (allAnimeRef.current) {
+                      const y =
+                        allAnimeRef.current.getBoundingClientRect().top + window.scrollY - 80
+                      window.scrollTo({ top: y, behavior: 'smooth' })
+                    }
+                  }}
+                  isLoading={loadingAllAnime}
+                />
+              </div>
+            </div>
+          </section>
 
           <Schedule eyebrow="Never miss an episode" />
 

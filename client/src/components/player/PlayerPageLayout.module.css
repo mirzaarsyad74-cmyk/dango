@@ -154,9 +154,10 @@
 
 @media (max-width: 1280px) {
   .playerPageLayout {
-    grid-template-columns: 280px 1fr;
-    padding: 1.5rem;
-    gap: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    gap: 1.25rem;
   }
 }
 

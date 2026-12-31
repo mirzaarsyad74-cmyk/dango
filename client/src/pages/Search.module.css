@@ -271,26 +271,27 @@
 
 .resultsGrid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: var(--space-6);
-  animation: fadeIn 0.5s var(--ease-smooth);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+  animation: fadeIn 0.5s var(--ease-glass);
 }
 
 @media (max-width: 1400px) {
   .resultsGrid {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 1200px) {
   .resultsGrid {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 1024px) {
   .resultsGrid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
