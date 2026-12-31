@@ -35,6 +35,7 @@
     "orchestrator.js",
     "client/dist",
     "server/dist",
+    "server/custom-providers",
     "server/package.json",
     "LICENSE",
     "README.md",

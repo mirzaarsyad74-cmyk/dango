@@ -97,6 +97,14 @@ export async function refreshRemoteProviders(): Promise<ProviderCatalogItem[]> {
   const stored = await loadStoredRegistries(db && !db.isClosedCheck() ? db : null)
   const { enabled } = resolveRegistrySources(stored)
   const registryUrls = enabled.map((source) => source.url)
+  const bundledCustomRegistry = path.join(
+    CONFIG.SERVER_ROOT,
+    'custom-providers',
+    'registry.json'
+  )
+  if (fs.existsSync(bundledCustomRegistry) && !registryUrls.includes(bundledCustomRegistry)) {
+    registryUrls.push(bundledCustomRegistry)
+  }
   if (registryUrls.length === 0) return getProviderCatalog()
   try {
     const result = await loadRemoteProviders({

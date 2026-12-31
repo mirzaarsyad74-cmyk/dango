@@ -1,12 +1,10 @@
 import React from 'react'
-import { Link, NavLink } from 'react-router'
+import { NavLink } from 'react-router'
 import { useSidebar } from '../../contexts/SidebarContext'
 import { useMatureConsent } from '../../hooks/useMatureConsent'
 import { useContentType } from '../../contexts/ContentTypeContext'
 import styles from './Sidebar.module.css'
 import Icon from '../common/Icon'
-import Logo from '../common/Logo'
-import packageJson from '../../../package.json'
 
 const Sidebar: React.FC = () => {
   const { isOpen, setIsOpen } = useSidebar()
@@ -54,9 +52,7 @@ const Sidebar: React.FC = () => {
     <>
       <aside className={`${styles.sidebar} ${isOpen ? styles.open : ''} sidebar`}>
         <div className={styles.sidebarHeader}>
-          <Link to="/" className={styles.logo} onClick={handleNavLinkClick}>
-            <Logo />
-          </Link>
+          <span className={styles.sidebarTitle}>Menu</span>
         </div>
 
         <button
@@ -81,8 +77,6 @@ const Sidebar: React.FC = () => {
             </NavLink>
           ))}
         </nav>
-
-        <div className={styles.versionInfo}>v{packageJson.version}</div>
       </aside>
       {isOpen && (
         <div

@@ -1,0 +1,289 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-31T08:16:23.915Z",
+  "providers": [
+    {
+      "id": "animeze",
+      "label": "AnimeZe",
+      "version": "1.0.0",
+      "entry": "providers/animeze.mjs",
+      "sha256": "4e0ef7b1d4c2e5d5acfcb0105e823f1bfed542f29bb6fe57c98da37854609e9d",
+      "mature": false,
+      "kind": "anime",
+      "sub": "soft",
+      "tier": "direct",
+      "modes": [
+        "sub",
+        "dub"
+      ],
+      "proxy": {
+        "referer": "https://megaplay.buzz/",
+        "hosts": [
+          "megaplay.buzz"
+        ]
+      },
+      "enabledByDefault": true
+    },
+    {
+      "id": "anikoto",
+      "label": "Anikoto",
+      "version": "1.0.0",
+      "entry": "providers/anikoto.mjs",
+      "sha256": "8782f38ef4fce4fea569c759340e440e2a96a96f35f189a24d62f07e3095a40f",
+      "mature": false,
+      "kind": "anime",
+      "sub": "soft",
+      "tier": "direct",
+      "modes": [
+        "sub",
+        "dub"
+      ],
+      "proxy": {
+        "referer": "https://megaplay.buzz/",
+        "hosts": [
+          "anikototv.to",
+          "megaplay.buzz"
+        ]
+      },
+      "enabledByDefault": true
+    },
+    {
+      "id": "zenkai",
+      "label": "Zenkai",
+      "version": "1.0.0",
+      "entry": "providers/zenkai.mjs",
+      "sha256": "b9da2fbaa70b1f45cf3a63e5b3237f800792d80958e9a89fda2883c7c69b560c",
+      "mature": false,
+      "kind": "anime",
+      "sub": "soft",
+      "tier": "direct",
+      "modes": [
+        "sub",
+        "dub"
+      ],
+      "proxy": {
+        "referer": "https://flixcloud.cc/",
+        "hosts": [
+          "reanime.to",
+          "flixcloud.cc",
+          "enc-dec.app"
+        ]
+      },
+      "enabledByDefault": true
+    },
+    {
+      "id": "donghua",
+      "label": "DonghuaStream",
+      "version": "1.0.0",
+      "entry": "providers/donghua.mjs",
+      "sha256": "0b17e1683f45a322768acabadfcb1cda9c819bf51688ea4c917a2d29086d719b",
+      "mature": false,
+      "kind": "anime",
+      "sub": "hard",
+      "tier": "direct",
+      "modes": [
+        "sub"
+      ],
+      "proxy": {
+        "referer": "https://donghuastream.org/",
+        "hosts": [
+          "donghuastream.org",
+          "www.dailymotion.com",
+          "ok.ru",
+          "rumble.com"
+        ]
+      },
+      "enabledByDefault": true
+    },
+    {
+      "id": "animekhor",
+      "label": "AnimeKhor",
+      "version": "1.0.0",
+      "entry": "providers/animekhor.mjs",
+      "sha256": "f1960041aaf2f633e76ae95b4322a4d60ddb82482d99942654f82480c4d1792a",
+      "mature": false,
+      "kind": "anime",
+      "sub": "hard",
+      "tier": "direct",
+      "modes": [
+        "sub"
+      ],
+      "proxy": {
+        "referer": "https://animekhor.org/",
+        "hosts": [
+          "animekhor.org",
+          "www.dailymotion.com",
+          "ok.ru",
+          "rumble.com"
+        ]
+      },
+      "enabledByDefault": true
+    },
+    {
+      "id": "anilab5",
+      "label": "AniLab 5",
+      "version": "1.0.0",
+      "entry": "providers/anilab5.mjs",
+      "sha256": "9987b948eca61663c1b0252ca73add1d88b81a34ef5e80ff21bf8d5bcea8d8b3",
+      "mature": false,
+      "kind": "anime",
+      "sub": "soft",
+      "tier": "direct",
+      "modes": [
+        "sub",
+        "dub"
+      ],
+      "proxy": {
+        "referer": "https://megaplay.buzz/",
+        "hosts": [
+          "api.reanime.to",
+          "fec.anisurge.lol",
+          "megaplay.buzz"
+        ]
+      },
+      "enabledByDefault": true
+    },
+    {
+      "id": "anilab4",
+      "label": "AniLab 4",
+      "version": "1.0.0",
+      "entry": "providers/anilab4.mjs",
+      "sha256": "6cff571c2d6a0682dd6cdb7185418944f1231990c14f4fc64e7079375247ae97",
+      "mature": false,
+      "kind": "anime",
+      "sub": "mixed",
+      "tier": "direct",
+      "modes": [
+        "sub",
+        "dub"
+      ],
+      "proxy": {
+        "referer": "https://allanime.day/",
+        "hosts": [
+          "allanime.day",
+          "api.mkissa.net",
+          "www.mp4upload.com"
+        ]
+      },
+      "enabledByDefault": true
+    },
+    {
+      "id": "mirudl",
+      "label": "MiruDL",
+      "version": "1.0.0",
+      "entry": "providers/mirudl.mjs",
+      "sha256": "02b067458f4dd4cc3643788d0af56b0c7932646e6c46d115b97fbb7c14a78779",
+      "mature": false,
+      "kind": "anime",
+      "sub": "mixed",
+      "tier": "direct",
+      "modes": [
+        "sub",
+        "dub"
+      ],
+      "proxy": {
+        "referer": "https://play.app/",
+        "hosts": [
+          "play.anidb.app",
+          "anidb.app",
+          "anilab2.amdapi.click"
+        ]
+      },
+      "enabledByDefault": true
+    },
+    {
+      "id": "anilab",
+      "label": "AniLab 2",
+      "version": "1.0.0",
+      "entry": "providers/anilab.mjs",
+      "sha256": "a1c6976bb9c72365dd24ae1548f885fb199e07f7c0e5bc8d41b2ce3b692e4cb2",
+      "mature": false,
+      "kind": "anime",
+      "sub": "mixed",
+      "tier": "direct",
+      "modes": [
+        "sub",
+        "dub"
+      ],
+      "proxy": {
+        "referer": "https://play.app/",
+        "hosts": [
+          "play.anidb.app",
+          "anidb.app",
+          "anilab2.amdapi.click"
+        ]
+      },
+      "enabledByDefault": true
+    },
+    {
+      "id": "anilab3",
+      "label": "AniLab 3",
+      "version": "1.0.0",
+      "entry": "providers/anilab3.mjs",
+      "sha256": "a250f2ff580c9641fb1d4566ef5a1ae735a3248b58843acca365ea988325e83a",
+      "mature": false,
+      "kind": "anime",
+      "sub": "mixed",
+      "tier": "direct",
+      "modes": [
+        "sub",
+        "dub"
+      ],
+      "proxy": {
+        "referer": "https://www.animegg.org/",
+        "hosts": [
+          "epeng.animeapps.top",
+          "playeng.animeapps.top",
+          "www.animegg.org"
+        ]
+      },
+      "enabledByDefault": true
+    },
+    {
+      "id": "anikage",
+      "label": "Anikage",
+      "version": "1.0.0",
+      "entry": "providers/anikage.mjs",
+      "sha256": "33096c30dd65c00d26a7a064eb66195d90b4338dfd97d9b09cfaa45f7ae5ba8b",
+      "mature": false,
+      "kind": "anime",
+      "sub": "mixed",
+      "tier": "embed",
+      "modes": [
+        "sub",
+        "dub"
+      ],
+      "proxy": {
+        "referer": "https://anikage.cc/",
+        "hosts": [
+          "anikage.cc"
+        ]
+      },
+      "enabledByDefault": true
+    },
+    {
+      "id": "anistation",
+      "label": "AniStation",
+      "version": "1.0.0",
+      "entry": "providers/anistation.mjs",
+      "sha256": "4daf1c11871a528a26201d5fa3c6447d0b0e3ce2cbebef91009bce36fa98d606",
+      "mature": false,
+      "kind": "anime",
+      "sub": "soft",
+      "tier": "direct",
+      "modes": [
+        "sub",
+        "dub"
+      ],
+      "proxy": {
+        "referer": "https://megaplay.buzz/",
+        "hosts": [
+          "open.anistation.top",
+          "megaplay.buzz",
+          "megavid.buzz"
+        ]
+      },
+      "enabledByDefault": true
+    }
+  ]
+}
