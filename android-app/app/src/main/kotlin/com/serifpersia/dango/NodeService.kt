@@ -8,11 +8,20 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
@@ -32,11 +41,20 @@ class NodeService : Service() {
 
         private const val DEFAULT_PORT = 3000
         private const val SHUTDOWN_TIMEOUT_MS = 20_000L
-        private const val MAX_LOG_LINES = 200
+        private const val MAX_LOG_LINES = 250
 
+        @Volatile
         var isRunning = false
             private set
+
+        @Volatile
+        var isRestarting = false
+            private set
+
+        @Volatile
         var onStatusChange: ((Boolean) -> Unit)? = null
+
+        @Volatile
         var onLogLine: ((String) -> Unit)? = null
 
         private val logLock = Any()
@@ -51,9 +69,15 @@ class NodeService : Service() {
             }
         }
 
+        fun clearLogs() {
+            synchronized(logLock) {
+                logBuffer.clear()
+            }
+        }
+
         fun recentLogs(): List<String> = synchronized(logLock) { logBuffer.toList() }
 
-        fun serverPort(context: Context): Int =
+        fun serverPort(context: Context): Int = runCatching {
             File(File(context.filesDir, "data"), ".local/share/dango/.env")
                 .takeIf { it.isFile }
                 ?.readLines()
@@ -62,7 +86,7 @@ class NodeService : Service() {
                 ?.trim()
                 ?.toIntOrNull()
                 ?.takeIf { it in 1..65535 }
-                ?: DEFAULT_PORT
+        }.getOrNull() ?: DEFAULT_PORT
 
         fun serverUrl(context: Context): String = "http://localhost:${serverPort(context)}"
 
@@ -110,15 +134,22 @@ class NodeService : Service() {
             } catch (_: Exception) {
                 try {
                     context.stopService(Intent(context, NodeService::class.java))
-                } catch (_: Exception) {}
+                } catch (_: Exception) {
+                }
             }
         }
     }
 
+    @Volatile
     private var nodeProcess: Process? = null
+    private val processLock = Any()
     private var stopJob: Job? = null
     private var restartJob: Job? = null
+    private var watchJob: Job? = null
+
+    @Volatile
     private var expectedStop = false
+
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
@@ -139,10 +170,13 @@ class NodeService : Service() {
         }
 
         val wifiManager = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-        wifiLock = wifiManager?.createWifiLock(
-            WifiManager.WIFI_MODE_FULL_HIGH_PERF,
-            "dango:node_wifi_lock"
-        )?.apply {
+        val wifiMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+        } else {
+            @Suppress("DEPRECATION")
+            WifiManager.WIFI_MODE_FULL_HIGH_PERF
+        }
+        wifiLock = wifiManager?.createWifiLock(wifiMode, "dango:node_wifi_lock")?.apply {
             setReferenceCounted(false)
             acquire()
         }
@@ -152,9 +186,14 @@ class NodeService : Service() {
         when (intent?.action) {
             ACTION_STOP -> {
                 expectedStop = true
+                isRestarting = false
+                restartJob?.cancel()
+                restartJob = null
+                watchJob?.cancel()
+                watchJob = null
                 if (stopJob?.isActive != true) {
                     Log.i(TAG, "Stop requested (startId=$startId)")
-                    updateNotification("dango server is stopping...")
+                    updateNotification("Stopping server...")
                     stopJob = scope.launch {
                         try {
                             withTimeoutOrNull(SHUTDOWN_TIMEOUT_MS) { requestShutdown() }
@@ -164,6 +203,8 @@ class NodeService : Service() {
                             stopForeground(STOP_FOREGROUND_REMOVE)
                             getSystemService(NotificationManager::class.java)
                                 .cancel(NOTIFICATION_ID)
+                            isRunning = false
+                            onStatusChange?.invoke(false)
                             stopSelfResult(startId)
                             Log.i(TAG, "Stopped, notification cleared")
                         }
@@ -171,32 +212,48 @@ class NodeService : Service() {
                 }
                 return START_NOT_STICKY
             }
+
             ACTION_RESTART -> {
                 if (restartJob?.isActive != true && stopJob?.isActive != true) {
                     Log.i(TAG, "Restart requested (startId=$startId)")
-                    startForeground(NOTIFICATION_ID, buildNotification("dango server is restarting..."))
+                    isRestarting = true
+                    expectedStop = true
+                    watchJob?.cancel()
+                    watchJob = null
+                    startForeground(NOTIFICATION_ID, buildNotification("Restarting server..."))
+                    emitLog("[dango] Restarting server...")
                     restartJob = scope.launch {
-                        expectedStop = true
                         try {
                             withTimeoutOrNull(SHUTDOWN_TIMEOUT_MS) { requestShutdown() }
                         } finally {
                             stopNode()
                         }
+                        if (stopJob?.isActive == true || !isActive) {
+                            isRestarting = false
+                            return@launch
+                        }
                         expectedStop = false
+                        isRestarting = false
                         startDango()
                     }
                 }
                 return START_STICKY
             }
+
             else -> {
                 expectedStop = false
-                startForeground(NOTIFICATION_ID, buildNotification("dango server is starting..."))
-                if (!isRunning) {
+                startForeground(NOTIFICATION_ID, buildNotification("Starting server..."))
+                if (!isRunning && restartJob?.isActive != true) {
                     scope.launch { startDango() }
                 }
             }
         }
         return START_STICKY
+    }
+
+    private fun emitLog(line: String) {
+        appendLog(line)
+        onLogLine?.invoke(line)
     }
 
     private suspend fun requestShutdown() {
@@ -264,13 +321,19 @@ class NodeService : Service() {
     private fun releaseLocks() {
         try {
             if (wakeLock?.isHeld == true) wakeLock?.release()
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+        }
         try {
             if (wifiLock?.isHeld == true) wifiLock?.release()
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+        }
     }
 
     override fun onDestroy() {
+        expectedStop = true
+        isRestarting = false
+        watchJob?.cancel()
+        restartJob?.cancel()
         stopNode()
         releaseLocks()
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -278,11 +341,8 @@ class NodeService : Service() {
         super.onDestroy()
     }
 
-    override fun onTaskRemoved(rootIntent: Intent?) {
-        super.onTaskRemoved(rootIntent)
-    }
-
     private fun startDango() {
+        var localProcess: Process? = null
         try {
             val payloadDir = File(filesDir, "payload")
             val dataDir = File(filesDir, "data")
@@ -293,8 +353,19 @@ class NodeService : Service() {
             val libDir = File(payloadDir, "lib")
             val dangoDir = File(payloadDir, "lib/node_modules/$DANGO_PACKAGE")
 
+            if (!nodeBin.exists()) {
+                val msg = "[dango] ERROR: node binary missing at ${nodeBin.absolutePath}"
+                Log.e(TAG, msg)
+                emitLog(msg)
+                updateNotification("Server failed: node binary missing")
+                return
+            }
+
             if (!dangoDir.exists()) {
-                Log.e(TAG, "Dango not installed at ${dangoDir.absolutePath}")
+                val msg = "[dango] ERROR: dango not installed at ${dangoDir.absolutePath}"
+                Log.e(TAG, msg)
+                emitLog(msg)
+                updateNotification("Server failed: dango not installed")
                 return
             }
 
@@ -303,11 +374,16 @@ class NodeService : Service() {
             val entryPoint = if (serverJs.exists()) serverJs else orchestrator
 
             if (!entryPoint.exists()) {
-                Log.e(TAG, "No entry point found at ${entryPoint.absolutePath}")
+                val msg = "[dango] ERROR: entry point missing at ${entryPoint.absolutePath}"
+                Log.e(TAG, msg)
+                emitLog(msg)
+                updateNotification("Server failed: entry point missing")
                 return
             }
 
+            val startMsg = "[dango] Starting ${entryPoint.name}..."
             Log.i(TAG, "Starting dango: ${entryPoint.absolutePath}")
+            emitLog(startMsg)
 
             val args = mutableListOf(nodeBin.absolutePath, entryPoint.absolutePath)
             if (entryPoint.name == "orchestrator.js") {
@@ -330,55 +406,85 @@ class NodeService : Service() {
             }
             pb.redirectErrorStream(true)
 
-            nodeProcess = pb.start()
+            localProcess = pb.start()
+            synchronized(processLock) {
+                nodeProcess = localProcess
+            }
             isRunning = true
             onStatusChange?.invoke(true)
-            scope.launch { watchReady() }
 
-            val reader = BufferedReader(InputStreamReader(nodeProcess!!.inputStream))
-            while (nodeProcess?.isAlive == true) {
-                val line = reader.readLine() ?: break
-                Log.i(TAG, line)
-                appendLog(line)
-                onLogLine?.invoke(line)
+            watchJob?.cancel()
+            watchJob = scope.launch { watchReady() }
+
+            BufferedReader(InputStreamReader(localProcess.inputStream)).use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    Log.i(TAG, line)
+                    emitLog(line)
+                }
             }
 
-            val exitCode = nodeProcess?.waitFor() ?: -1
+            val exitCode = localProcess.waitFor()
             Log.w(TAG, "Dango exited with code $exitCode")
-            if (!expectedStop && exitCode != 0) {
-                updateNotification("dango stopped unexpectedly (code $exitCode)")
+            emitLog("[dango] Server exited with code $exitCode")
+            if (!expectedStop && !isRestarting && exitCode != 0) {
+                updateNotification("Server stopped unexpectedly (code $exitCode)")
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to start dango", e)
+            val msg = "[dango] Failed to start: ${e.message}"
+            Log.e(TAG, msg, e)
+            emitLog(msg)
+            if (!expectedStop && !isRestarting) {
+                updateNotification("Server failed to start")
+            }
         } finally {
-            isRunning = false
-            onStatusChange?.invoke(false)
+            watchJob?.cancel()
+            watchJob = null
+            val clearedCurrent = synchronized(processLock) {
+                if (nodeProcess === localProcess) {
+                    nodeProcess = null
+                    true
+                } else {
+                    false
+                }
+            }
+            if (clearedCurrent) {
+                isRunning = false
+                if (!isRestarting) {
+                    onStatusChange?.invoke(false)
+                }
+            }
         }
     }
 
     private suspend fun watchReady() {
         for (i in 1..120) {
-            if (!isRunning) return
+            if (!isRunning || expectedStop) return
             if (isHealthy(healthUrl(this))) {
                 val port = serverPort(this)
                 Log.i(TAG, "Server healthy on port $port")
-                updateNotification("Running on :$port")
+                updateNotification("Running on port $port")
                 return
             }
             delay(1000)
         }
     }
 
-    fun stopNode() {
-        nodeProcess?.let { proc ->
+    private fun stopNode() {
+        val proc = synchronized(processLock) {
+            val current = nodeProcess
+            nodeProcess = null
+            current
+        }
+        if (proc != null) {
             try {
                 proc.destroy()
                 if (!proc.waitFor(5, TimeUnit.SECONDS)) {
                     proc.destroyForcibly()
                 }
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+            }
         }
-        nodeProcess = null
         isRunning = false
     }
 
@@ -388,7 +494,7 @@ class NodeService : Service() {
             "dango server",
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "dango server status"
+            description = "dango local server status and controls"
         }
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
@@ -415,16 +521,20 @@ class NodeService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("dango")
             .setContentText(text)
-            .setSmallIcon(android.R.drawable.ic_menu_send)
+            .setSmallIcon(R.drawable.ic_notification_dango)
+            .setColor(0xFF3DB4F2.toInt())
             .setContentIntent(contentIntent)
-            .addAction(android.R.drawable.ic_menu_rotate, "Restart", restartIntent)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", stopIntent)
+            .addAction(R.drawable.ic_action_restart, "Restart", restartIntent)
+            .addAction(R.drawable.ic_action_stop, "Stop", stopIntent)
             .setOngoing(true)
             .build()
     }
 
     private fun updateNotification(text: String) {
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.notify(NOTIFICATION_ID, buildNotification(text))
+        try {
+            val nm = getSystemService(NotificationManager::class.java)
+            nm.notify(NOTIFICATION_ID, buildNotification(text))
+        } catch (_: Exception) {
+        }
     }
 }

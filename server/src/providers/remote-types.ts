@@ -99,7 +99,13 @@ export function parseRegistry(raw: unknown): RemoteRegistry {
   if (!Number.isSafeInteger(r.version) || (r.version as number) < 0)
     throw new Error('registry.version must be a non-negative integer')
   if (!Array.isArray(r.providers)) throw new Error('registry.providers must be an array')
-  const providers = (r.providers as unknown[]).map((p, i) => parseEntry(p, i))
+  const supportedKinds = new Set(['anime', 'asmr', 'manga', 'tv', 'hentai', 'adult'])
+  const rawProviders = (r.providers as unknown[]).filter((item) => {
+    if (!item || typeof item !== 'object') return true
+    const kind = (item as Record<string, unknown>).kind
+    return kind === undefined || (typeof kind === 'string' && supportedKinds.has(kind))
+  })
+  const providers = rawProviders.map((p, i) => parseEntry(p, i))
   const seen = new Set<string>()
   for (const p of providers) {
     const key = p.id.toLowerCase()

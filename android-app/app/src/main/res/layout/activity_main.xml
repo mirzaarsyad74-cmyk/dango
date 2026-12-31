@@ -3,18 +3,20 @@
     android:id="@+id/swipeRefreshLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0B1622"
+    android:background="@color/dango_bg"
     android:fitsSystemWindows="true">
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
+        <!-- Main WebView -->
         <WebView
             android:id="@+id/webView"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
+        <!-- Fullscreen Video Container + HUD Pill -->
         <FrameLayout
             android:id="@+id/fullscreenContainer"
             android:layout_width="match_parent"
@@ -27,83 +29,128 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:background="#CC0B1622"
-                android:paddingHorizontal="18dp"
+                android:background="@drawable/bg_hud_pill"
+                android:elevation="8dp"
+                android:paddingHorizontal="20dp"
                 android:paddingVertical="10dp"
-                android:textColor="#EDF1F5"
-                android:textSize="16sp"
+                android:textColor="@color/dango_text_primary"
+                android:textSize="15sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </FrameLayout>
 
+        <!-- Verification / External WebView Overlay -->
         <LinearLayout
             android:id="@+id/verifyOverlay"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#0B1622"
+            android:background="@color/dango_bg"
+            android:clickable="true"
+            android:focusable="true"
             android:orientation="vertical"
             android:visibility="gone">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="#151F2E"
+                android:background="@color/dango_surface"
                 android:gravity="center_vertical"
+                android:minHeight="60dp"
                 android:orientation="horizontal"
                 android:paddingHorizontal="12dp"
-                android:paddingVertical="10dp">
+                android:paddingVertical="8dp">
 
-                <TextView
-                    android:id="@+id/verifyStatusText"
+                <View
+                    android:id="@+id/verifyStatusDot"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:background="@drawable/dot_pending"
+                    android:importantForAccessibility="no" />
+
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="2"
-                    android:text="Complete verification, then tap Use Cookie"
-                    android:textColor="#EDF1F5"
-                    android:textSize="13sp" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/verifyHostText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Verification"
+                        android:textColor="@color/dango_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/verifyStatusText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Complete check, then tap Use Cookie"
+                        android:textColor="@color/dango_text_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
 
                 <Button
                     android:id="@+id/verifyUseCookieBtn"
+                    style="@style/DangoButtonPrimary"
                     android:layout_width="wrap_content"
-                    android:layout_height="36dp"
+                    android:layout_height="38dp"
                     android:layout_marginStart="8dp"
-                    android:backgroundTint="#3DB4F2"
                     android:minWidth="0dp"
+                    android:minHeight="38dp"
                     android:paddingHorizontal="12dp"
                     android:text="Use Cookie"
-                    android:textAllCaps="false"
-                    android:textStyle="bold"
-                    android:textColor="#0B1622"
                     android:textSize="12sp" />
 
-                <Button
+                <ImageButton
+                    android:id="@+id/verifyReloadBtn"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/btn_icon_surface"
+                    android:contentDescription="Reload verification page"
+                    android:padding="9dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_action_restart" />
+
+                <ImageButton
                     android:id="@+id/verifyOpenBrowserBtn"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:layout_marginStart="6dp"
-                    android:backgroundTint="#1E2C3E"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="10dp"
-                    android:text="Browser"
-                    android:textAllCaps="false"
-                    android:textColor="#EDF1F5"
-                    android:textSize="12sp" />
+                    android:background="@drawable/btn_icon_surface"
+                    android:contentDescription="Open in external browser"
+                    android:padding="9dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_action_browser" />
 
-                <Button
+                <ImageButton
                     android:id="@+id/verifyCloseBtn"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:layout_marginStart="6dp"
-                    android:backgroundTint="#1E2C3E"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="10dp"
-                    android:text="Close"
-                    android:textAllCaps="false"
-                    android:textColor="#EDF1F5"
-                    android:textSize="12sp" />
+                    android:background="@drawable/btn_icon_surface"
+                    android:contentDescription="Close verification overlay"
+                    android:padding="9dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_action_close" />
             </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/verifyProgressBar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="2dp"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/progress_bar_horizontal"
+                android:visibility="gone" />
 
             <WebView
                 android:id="@+id/verifyWebView"
@@ -112,249 +159,614 @@
                 android:layout_weight="1" />
         </LinearLayout>
 
-        <LinearLayout
+        <!-- Edge-Swipe Quick Menu / Shutdown Sheet -->
+        <FrameLayout
             android:id="@+id/shutdownConfirmOverlay"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#EE0B1622"
+            android:background="@color/dango_bg_scrim"
             android:clickable="true"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="32dp"
             android:focusable="true"
+            android:padding="20dp"
             android:visibility="gone">
 
-            <TextView
-                android:id="@+id/shutdownConfirmArrow"
-                android:layout_width="wrap_content"
+            <ScrollView
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text=">"
-                android:textColor="#3DB4F2"
-                android:textSize="42sp"
-                android:textStyle="bold" />
+                android:layout_gravity="bottom|center_horizontal"
+                android:fillViewport="false">
 
-            <TextView
-                android:id="@+id/shutdownConfirmText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:text="Shut down dango?"
-                android:textColor="#EDF1F5"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/shutdownConfirmSubtext"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="center"
-                android:text="You swiped from the edge. Confirm to stop the server and return to setup."
-                android:textColor="#9FADBD"
-                android:textSize="14sp" />
-
-            <Switch
-                android:id="@+id/webViewSwitchConfirm"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:checked="true"
-                android:text="Built-in browser"
-                android:textColor="#EDF1F5"
-                android:textSize="14sp" />
-
-            <Switch
-                android:id="@+id/anilistThemeSwitchConfirm"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:checked="true"
-                android:text="AniList theme"
-                android:textColor="#EDF1F5"
-                android:textSize="14sp" />
-
-            <Button
-                android:id="@+id/sleepTimerBtn"
-                android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:layout_marginTop="14dp"
-                android:backgroundTint="#1E2C3E"
-                android:paddingHorizontal="16dp"
-                android:text="Sleep timer: Off"
-                android:textAllCaps="false"
-                android:textColor="#EDF1F5"
-                android:textSize="13sp" />
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/shutdownConfirmCancel"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="12dp"
-                    android:backgroundTint="#1E2C3E"
-                    android:text="Cancel"
-                    android:textAllCaps="false"
-                    android:textColor="#EDF1F5" />
+                    android:background="@drawable/bg_card_elevated"
+                    android:orientation="vertical"
+                    android:padding="20dp">
 
-                <Button
-                    android:id="@+id/shutdownConfirmAccept"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:backgroundTint="#3DB4F2"
-                    android:text="Shut down"
-                    android:textAllCaps="false"
-                    android:textStyle="bold"
-                    android:textColor="#0B1622" />
+                    <View
+                        android:layout_width="40dp"
+                        android:layout_height="4dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginBottom="16dp"
+                        android:background="@drawable/bg_sheet_handle" />
 
-            </LinearLayout>
-        </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
+                        <ImageView
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_dango_mark" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/shutdownConfirmText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Quick Controls"
+                                android:textColor="@color/dango_text_primary"
+                                android:textSize="18sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/shutdownConfirmSubtext"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Manage browser mode, theme, sleep timer, or stop the server."
+                                android:textColor="@color/dango_text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="16dp"
+                        android:background="@color/dango_border" />
+
+                    <!-- Toggle Rows -->
+                    <LinearLayout
+                        android:id="@+id/webViewSwitchConfirmRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Built-in browser"
+                            android:textColor="@color/dango_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <Switch
+                            android:id="@+id/webViewSwitchConfirm"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:contentDescription="Built-in browser"
+                            android:thumbTint="@color/dango_text_primary"
+                            android:trackTint="@color/dango_accent" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Cyan theme override"
+                            android:textColor="@color/dango_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <Switch
+                            android:id="@+id/anilistThemeSwitchConfirm"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="false"
+                            android:contentDescription="Cyan theme override"
+                            android:thumbTint="@color/dango_text_primary"
+                            android:trackTint="@color/dango_accent" />
+                    </LinearLayout>
+
+                    <!-- Sleep Timer Chips -->
+                    <TextView
+                        android:id="@+id/sleepTimerStatusText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Sleep timer: Off"
+                        android:textColor="@color/dango_text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/sleepTimerChipGroup"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <Button
+                                android:id="@+id/sleepChipOff"
+                                style="@style/DangoChip"
+                                android:layout_width="wrap_content"
+                                android:layout_height="36dp"
+                                android:layout_marginEnd="6dp"
+                                android:text="Off" />
+
+                            <Button
+                                android:id="@+id/sleepChip15"
+                                style="@style/DangoChip"
+                                android:layout_width="wrap_content"
+                                android:layout_height="36dp"
+                                android:layout_marginEnd="6dp"
+                                android:text="15m" />
+
+                            <Button
+                                android:id="@+id/sleepChip30"
+                                style="@style/DangoChip"
+                                android:layout_width="wrap_content"
+                                android:layout_height="36dp"
+                                android:layout_marginEnd="6dp"
+                                android:text="30m" />
+
+                            <Button
+                                android:id="@+id/sleepChip45"
+                                style="@style/DangoChip"
+                                android:layout_width="wrap_content"
+                                android:layout_height="36dp"
+                                android:layout_marginEnd="6dp"
+                                android:text="45m" />
+
+                            <Button
+                                android:id="@+id/sleepChip60"
+                                style="@style/DangoChip"
+                                android:layout_width="wrap_content"
+                                android:layout_height="36dp"
+                                android:text="60m" />
+                        </LinearLayout>
+                    </HorizontalScrollView>
+
+                    <!-- Quick Utility Row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/quickLogsBtn"
+                            style="@style/DangoButtonSecondary"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:minHeight="44dp"
+                            android:text="Logs" />
+
+                        <Button
+                            android:id="@+id/quickRestartBtn"
+                            style="@style/DangoButtonSecondary"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:minHeight="44dp"
+                            android:text="Restart" />
+                    </LinearLayout>
+
+                    <!-- Primary Bottom Actions -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/shutdownConfirmCancel"
+                            style="@style/DangoButtonSecondary"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:text="Close" />
+
+                        <Button
+                            android:id="@+id/shutdownConfirmAccept"
+                            style="@style/DangoButtonDanger"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:text="Shut down" />
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
+        </FrameLayout>
+
+        <!-- Boot / Connecting Overlay -->
         <LinearLayout
             android:id="@+id/bootOverlay"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
+            android:background="@drawable/bg_card_elevated"
             android:gravity="center"
+            android:minWidth="240dp"
             android:orientation="vertical"
-            android:padding="32dp">
+            android:paddingHorizontal="28dp"
+            android:paddingVertical="24dp">
+
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginBottom="14dp"
+                android:contentDescription="dango logo"
+                android:src="@drawable/ic_dango_mark" />
 
             <TextView
                 android:id="@+id/statusText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:text="Starting server..."
-                android:textColor="#3DB4F2"
-                android:textSize="16sp" />
+                android:gravity="center"
+                android:text="Starting dango..."
+                android:textColor="@color/dango_text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
             <ProgressBar
                 android:id="@+id/progressBar"
                 style="?android:attr/progressBarStyle"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginTop="14dp"
                 android:indeterminate="true"
-                android:indeterminateTint="#3DB4F2" />
+                android:indeterminateTint="@color/dango_accent" />
 
+            <LinearLayout
+                android:id="@+id/bootActions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <Button
+                    android:id="@+id/bootLogsBtn"
+                    style="@style/DangoButtonSecondary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="8dp"
+                    android:minHeight="40dp"
+                    android:text="Logs" />
+
+                <Button
+                    android:id="@+id/bootRetryBtn"
+                    style="@style/DangoButtonPrimary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:minHeight="40dp"
+                    android:text="Retry" />
+            </LinearLayout>
         </LinearLayout>
 
-        <LinearLayout
+        <!-- Headless Server Mode Dashboard -->
+        <ScrollView
             android:id="@+id/serverPanel"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="32dp"
+            android:background="@color/dango_bg"
+            android:fillViewport="true"
             android:visibility="gone">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="dango server running"
-                android:textColor="#EDF1F5"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/serverUrlText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:text="http://localhost:3000"
-                android:textColor="#3DB4F2"
-                android:textSize="15sp" />
-
-            <ImageView
-                android:id="@+id/serverQrImage"
-                android:layout_width="148dp"
-                android:layout_height="148dp"
-                android:layout_marginTop="16dp"
-                android:background="#FFFFFF"
-                android:contentDescription="LAN server QR code"
-                android:padding="8dp"
-                android:visibility="gone" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center"
-                android:text="Open the address above in your browser."
-                android:textColor="#9FADBD"
-                android:textSize="14sp" />
-
-            <Switch
-                android:id="@+id/webViewSwitch"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:checked="false"
-                android:text="Built-in browser"
-                android:textColor="#EDF1F5"
-                android:textSize="14sp" />
-
-            <Switch
-                android:id="@+id/anilistThemeSwitch"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:checked="true"
-                android:text="AniList theme"
-                android:textColor="#EDF1F5"
-                android:textSize="14sp" />
-
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:gravity="center"
-                android:orientation="horizontal">
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="28dp">
 
-                <Button
-                    android:id="@+id/restartServerBtn"
+                <!-- Status Pill -->
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:backgroundTint="#1E2C3E"
-                    android:text="Restart"
-                    android:textAllCaps="false"
-                    android:textColor="#EDF1F5" />
+                    android:background="@drawable/bg_status_pill_online"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="6dp">
 
-                <Button
-                    android:id="@+id/viewLogsBtn"
+                    <View
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:background="@drawable/dot_online"
+                        android:importantForAccessibility="no" />
+
+                    <TextView
+                        android:id="@+id/serverStatusBadgeText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="Server online"
+                        android:textColor="@color/dango_success"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:backgroundTint="#1E2C3E"
-                    android:text="Logs"
-                    android:textAllCaps="false"
-                    android:textColor="#EDF1F5" />
+                    android:layout_marginTop="12dp"
+                    android:text="dango Server"
+                    android:textColor="@color/dango_text_primary"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
 
-                <Button
-                    android:id="@+id/stopServerBtn"
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:backgroundTint="#3DB4F2"
-                    android:text="Stop server"
-                    android:textAllCaps="false"
-                    android:textStyle="bold"
-                    android:textColor="#0B1622" />
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="Scan the QR code or open an address on your network."
+                    android:textColor="@color/dango_text_secondary"
+                    android:textSize="13sp" />
+
+                <!-- QR & Endpoints Card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/bg_card"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <FrameLayout
+                        android:id="@+id/serverQrContainer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="16dp"
+                        android:background="@drawable/bg_qr_frame"
+                        android:padding="10dp"
+                        android:visibility="gone">
+
+                        <ImageView
+                            android:id="@+id/serverQrImage"
+                            android:layout_width="148dp"
+                            android:layout_height="148dp"
+                            android:contentDescription="LAN server QR code" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:id="@+id/localUrlRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/btn_secondary"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="52dp"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="10dp">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="This device"
+                                android:textColor="@color/dango_text_muted"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/serverLocalUrlText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="monospace"
+                                android:text="http://localhost:3000"
+                                android:textColor="@color/dango_accent"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_action_copy" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/lanUrlRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/btn_secondary"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="52dp"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="10dp"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Local network (LAN)"
+                                android:textColor="@color/dango_text_muted"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/serverLanUrlText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="monospace"
+                                android:textColor="@color/dango_accent"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_action_copy" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Settings Card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="6dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:minHeight="54dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Built-in browser"
+                            android:textColor="@color/dango_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <Switch
+                            android:id="@+id/webViewSwitch"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="false"
+                            android:contentDescription="Built-in browser"
+                            android:thumbTint="@color/dango_text_primary"
+                            android:trackTint="@color/dango_accent" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/dango_border" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:minHeight="54dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Cyan theme override"
+                            android:textColor="@color/dango_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <Switch
+                            android:id="@+id/anilistThemeSwitch"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="false"
+                            android:contentDescription="Cyan theme override"
+                            android:thumbTint="@color/dango_text_primary"
+                            android:trackTint="@color/dango_accent" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Action Buttons -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/restartServerBtn"
+                        style="@style/DangoButtonSecondary"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:text="Restart" />
+
+                    <Button
+                        android:id="@+id/viewLogsBtn"
+                        style="@style/DangoButtonSecondary"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginHorizontal="6dp"
+                        android:layout_weight="1"
+                        android:text="Logs" />
+
+                    <Button
+                        android:id="@+id/stopServerBtn"
+                        style="@style/DangoButtonDanger"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:text="Stop" />
+                </LinearLayout>
             </LinearLayout>
+        </ScrollView>
 
-        </LinearLayout>
-
+        <!-- Server Logs Console Overlay -->
         <LinearLayout
             android:id="@+id/logsOverlay"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#F20B1622"
+            android:background="@color/dango_bg"
             android:clickable="true"
             android:focusable="true"
             android:orientation="vertical"
@@ -366,28 +778,66 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingBottom="10dp">
+                android:paddingBottom="12dp">
 
-                <TextView
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_action_logs" />
+
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1"
-                    android:text="Server Logs"
-                    android:textColor="#EDF1F5"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Server Logs"
+                        android:textColor="@color/dango_text_primary"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/logsCountText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Live output"
+                        android:textColor="@color/dango_text_muted"
+                        android:textSize="11sp" />
+                </LinearLayout>
 
                 <Button
-                    android:id="@+id/logsCloseBtn"
+                    android:id="@+id/logsClearBtn"
+                    style="@style/DangoChip"
                     android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:backgroundTint="#1E2C3E"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="12dp"
-                    android:text="Close"
-                    android:textAllCaps="false"
-                    android:textColor="#EDF1F5"
-                    android:textSize="12sp" />
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="6dp"
+                    android:text="Clear" />
+
+                <ImageButton
+                    android:id="@+id/logsCopyBtn"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/btn_icon_surface"
+                    android:contentDescription="Copy logs"
+                    android:padding="9dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_action_copy" />
+
+                <ImageButton
+                    android:id="@+id/logsCloseBtn"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/btn_icon_surface"
+                    android:contentDescription="Close logs"
+                    android:padding="9dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_action_close" />
             </LinearLayout>
 
             <ScrollView
@@ -395,45 +845,59 @@
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:background="#151F2E"
-                android:padding="12dp">
+                android:background="@drawable/bg_card"
+                android:fadeScrollbars="false"
+                android:padding="14dp">
 
                 <TextView
                     android:id="@+id/logsText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:fontFamily="monospace"
-                    android:textColor="#9FADBD"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="@color/dango_text_secondary"
                     android:textIsSelectable="true"
                     android:textSize="11sp" />
             </ScrollView>
         </LinearLayout>
 
+        <!-- Shutdown Overlay -->
         <LinearLayout
             android:id="@+id/shutdownOverlay"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#CC0B1622"
+            android:background="@color/dango_bg_scrim"
             android:gravity="center"
             android:orientation="vertical"
             android:visibility="gone">
 
-            <ProgressBar
-                style="?android:attr/progressBarStyle"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginBottom="16dp"
-                android:indeterminate="true"
-                android:indeterminateTint="#3DB4F2" />
-
-            <TextView
-                android:id="@+id/shutdownText"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Syncing and shutting down..."
-                android:textColor="#3DB4F2"
-                android:textSize="16sp" />
+                android:background="@drawable/bg_card_elevated"
+                android:gravity="center"
+                android:minWidth="240dp"
+                android:orientation="vertical"
+                android:paddingHorizontal="28dp"
+                android:paddingVertical="24dp">
 
+                <ProgressBar
+                    style="?android:attr/progressBarStyle"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginBottom="14dp"
+                    android:indeterminate="true"
+                    android:indeterminateTint="@color/dango_accent" />
+
+                <TextView
+                    android:id="@+id/shutdownText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Syncing and shutting down..."
+                    android:textColor="@color/dango_text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
     </FrameLayout>
 </com.serifpersia.dango.DangoSwipeRefreshLayout>

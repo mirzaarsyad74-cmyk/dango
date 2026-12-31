@@ -1,9 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Dango" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:statusBarColor">#0B1622</item>
-        <item name="android:navigationBarColor">#0B1622</item>
-        <item name="android:windowBackground">#0B1622</item>
-        <item name="colorAccent">#3DB4F2</item>
+        <item name="android:statusBarColor">@color/dango_bg</item>
+        <item name="android:navigationBarColor">@color/dango_bg</item>
+        <item name="android:windowBackground">@color/dango_bg</item>
+        <item name="colorPrimary">@color/dango_accent</item>
+        <item name="colorPrimaryDark">@color/dango_bg</item>
+        <item name="colorAccent">@color/dango_accent</item>
+        <item name="android:colorEdgeEffect">@color/dango_accent</item>
+        <item name="android:textColorPrimary">@color/dango_text_primary</item>
+        <item name="android:textColorSecondary">@color/dango_text_secondary</item>
+    </style>
+
+    <style name="DangoButtonPrimary" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:background">@drawable/btn_primary</item>
+        <item name="android:textColor">@color/dango_on_accent</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">18dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="DangoButtonSecondary" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:background">@drawable/btn_secondary</item>
+        <item name="android:textColor">@color/dango_text_primary</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="DangoButtonDanger" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:background">@drawable/btn_danger</item>
+        <item name="android:textColor">@color/dango_on_danger</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="DangoChip" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:background">@drawable/bg_chip</item>
+        <item name="android:textColor">@color/dango_text_secondary</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">36dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:stateListAnimator">@null</item>
     </style>
 </resources>

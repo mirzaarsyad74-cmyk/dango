@@ -98,3 +98,38 @@
   color: var(--accent-lighter);
   box-shadow: 0 2px 12px var(--accent-glow);
 }
+
+@media (max-width: 768px) {
+  .sourceSelectionContainer {
+    padding: 0.9rem 1rem;
+    border-radius: var(--radius-md);
+    gap: 0.75rem;
+  }
+
+  .providerSelect,
+  .sourceSelect {
+    height: 44px;
+    max-width: 100%;
+    font-size: 0.9rem;
+  }
+
+  .sourceButtons {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .sourceButtons::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sourceButton {
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 0.5rem 1rem;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+}

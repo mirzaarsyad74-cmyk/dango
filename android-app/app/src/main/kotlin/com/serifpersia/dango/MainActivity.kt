@@ -10,39 +10,44 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.media.AudioManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Message
 import android.util.Log
 import android.util.Rational
 import android.view.GestureDetector
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.URLUtil
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
-import android.webkit.ValueCallback
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.webkit.URLUtil
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.CoroutineScope
@@ -54,15 +59,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.io.File
 import kotlin.math.abs
 
 class MainActivity : AppCompatActivity() {
 
     companion object {
         const val TAG = "DangoMain"
+        private val SLEEP_OPTIONS = listOf(0, 15, 30, 45, 60)
     }
 
     private var devMode = false
@@ -73,60 +80,94 @@ class MainActivity : AppCompatActivity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var statusText: TextView
     private lateinit var bootOverlay: View
+    private lateinit var bootActions: View
+    private lateinit var bootLogsBtn: Button
+    private lateinit var bootRetryBtn: Button
+
     private lateinit var fullscreenContainer: FrameLayout
     private lateinit var fullscreenHudText: TextView
+
     private lateinit var verifyOverlay: View
+    private lateinit var verifyStatusDot: View
+    private lateinit var verifyHostText: TextView
     private lateinit var verifyStatusText: TextView
     private lateinit var verifyUseCookieBtn: Button
-    private lateinit var verifyOpenBrowserBtn: Button
-    private lateinit var verifyCloseBtn: Button
+    private lateinit var verifyReloadBtn: ImageButton
+    private lateinit var verifyOpenBrowserBtn: ImageButton
+    private lateinit var verifyCloseBtn: ImageButton
+    private lateinit var verifyProgressBar: ProgressBar
     private lateinit var verifyWebView: WebView
+
     private lateinit var shutdownOverlay: View
     private lateinit var serverPanel: View
-    private lateinit var serverUrlText: TextView
+    private lateinit var serverQrContainer: View
     private lateinit var serverQrImage: ImageView
-    private lateinit var webViewSwitch: android.widget.Switch
-    private lateinit var webViewSwitchConfirm: android.widget.Switch
-    private lateinit var anilistThemeSwitch: android.widget.Switch
-    private lateinit var anilistThemeSwitchConfirm: android.widget.Switch
-    private lateinit var sleepTimerBtn: Button
+    private lateinit var localUrlRow: View
+    private lateinit var serverLocalUrlText: TextView
+    private lateinit var lanUrlRow: View
+    private lateinit var serverLanUrlText: TextView
+    private lateinit var webViewSwitch: Switch
+    private lateinit var anilistThemeSwitch: Switch
     private lateinit var restartServerBtn: Button
     private lateinit var viewLogsBtn: Button
     private lateinit var stopServerBtn: Button
+
     private lateinit var logsOverlay: View
+    private lateinit var logsCountText: TextView
+    private lateinit var logsClearBtn: Button
+    private lateinit var logsCopyBtn: ImageButton
+    private lateinit var logsCloseBtn: ImageButton
     private lateinit var logsScroll: ScrollView
     private lateinit var logsText: TextView
-    private lateinit var logsCloseBtn: Button
+
     private lateinit var shutdownConfirmOverlay: View
-    private lateinit var shutdownConfirmArrow: TextView
     private lateinit var shutdownConfirmText: TextView
     private lateinit var shutdownConfirmSubtext: TextView
+    private lateinit var webViewSwitchConfirmRow: View
+    private lateinit var webViewSwitchConfirm: Switch
+    private lateinit var anilistThemeSwitchConfirm: Switch
+    private lateinit var sleepTimerStatusText: TextView
+    private lateinit var sleepChips: Map<Int, Button>
+    private lateinit var quickLogsBtn: Button
+    private lateinit var quickRestartBtn: Button
     private lateinit var shutdownConfirmAccept: Button
     private lateinit var shutdownConfirmCancel: Button
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+    @Suppress("DEPRECATION")
     private var savedSystemUiVisibility: Int = 0
     private var savedOrientation: Int = 0
+    private var savedScreenBrightness: Float = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+
     private var swipeEdgeTriggered = false
     private var swipeStartX = 0f
     private var swipeStartY = 0f
     private var swipeActive = false
     private var swipeFromLeftEdge = true
+
     private var shutdownConfirmVisible = false
     private var verifyOverlayVisible = false
     private var logsOverlayVisible = false
     private var serverReady = false
     private var shuttingDown = false
     private var webviewEnabled = true
-    private var anilistThemeEnabled = true
+    private var anilistThemeEnabled = false
     private var webViewLoaded = false
     private var edgeSwipeEnabled = false
+    private var suppressSwitchCallbacks = false
+    private var lastVerifyUrl: String? = null
+    private var currentLanUrl: String? = null
+    private var currentLocalUrl: String = ""
+
     private var verifyPollJob: Job? = null
     private var sleepTimerJob: Job? = null
     private var hudHideJob: Job? = null
+    private var waitJob: Job? = null
+    private var qrJob: Job? = null
     private var sleepTimerMinutes = 0
+
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var pendingDownloadUrl: String? = null
     private var pendingDownloadFileName: String = "dango-backup.db"
@@ -134,14 +175,34 @@ class MainActivity : AppCompatActivity() {
     private var fileChooserLauncher: ActivityResultLauncher<Intent>? = null
     private var createDocumentLauncher: ActivityResultLauncher<Intent>? = null
 
+    private val statusChangeListener: (Boolean) -> Unit = { running ->
+        if (!running && !devMode && !NodeService.isRestarting) {
+            runOnUiThread {
+                if (!isFinishing && !shuttingDown && !NodeService.isRestarting) {
+                    finish()
+                }
+            }
+        }
+    }
+
+    private val logLineListener: (String) -> Unit = { line ->
+        if (logsOverlayVisible) {
+            runOnUiThread {
+                if (logsOverlayVisible) {
+                    appendLiveLogLine(line)
+                }
+            }
+        }
+    }
+
     private val edgeSwipeThresholdPx by lazy { resources.displayMetrics.density * 18f }
     private val swipeTriggerDistancePx by lazy {
         maxOf(
-            resources.displayMetrics.density * 260f,
-            resources.displayMetrics.widthPixels * 0.45f
+            resources.displayMetrics.density * 220f,
+            resources.displayMetrics.widthPixels * 0.42f
         )
     }
-    private val swipeMaxVerticalDriftPx by lazy { resources.displayMetrics.density * 24f }
+    private val swipeMaxVerticalDriftPx by lazy { resources.displayMetrics.density * 28f }
     private val refreshTriggerDistancePx by lazy { (resources.displayMetrics.density * 160f).toInt() }
 
     inner class DangoBridge {
@@ -161,6 +222,118 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: Exception) {
                     Toast.makeText(this@MainActivity, "No external player found.", Toast.LENGTH_SHORT).show()
                 }
+            }
+        }
+
+        @JavascriptInterface
+        fun downloadWith1DM(url: String, title: String) {
+            downloadWith1DM(url, title, "{}")
+        }
+
+        @JavascriptInterface
+        fun downloadWith1DM(url: String, title: String, headersJson: String) {
+            val rawResolved = resolveUrl(url)
+            val resolved = unwrapProxyUrl(rawResolved)
+            if (resolved.isBlank() || resolved.startsWith("blob:") || resolved.startsWith("data:")) {
+                runOnUiThread {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "No direct stream URL found. Try switching server.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                return
+            }
+
+            val cleanTitle = title.ifBlank { "dango-video" }
+            val headerMap = mutableMapOf<String, String>()
+            try {
+                if (headersJson.isNotBlank()) {
+                    val obj = JSONObject(headersJson)
+                    val keys = obj.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val value = obj.optString(key, "").trim()
+                        if (key.isNotBlank() && value.isNotBlank()) {
+                            headerMap[key] = value
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+            }
+            if (!headerMap.keys.any { it.equals("User-Agent", ignoreCase = true) }) {
+                try {
+                    val ua = webView.settings.userAgentString
+                    if (!ua.isNullOrBlank()) headerMap["User-Agent"] = ua
+                } catch (_: Exception) {
+                }
+            }
+            val headerArray = headerMap.flatMap { (k, v) -> listOf(k, v) }.toTypedArray()
+            val headerBundle = Bundle().apply {
+                headerMap.forEach { (k, v) -> putString(k, v) }
+            }
+
+            runOnUiThread {
+                val targetPackages = listOf(
+                    "idm.internet.download.manager.plus",
+                    "idm.internet.download.manager",
+                    "com.dv.adm.pay",
+                    "com.dv.adm"
+                )
+                for (pkg in targetPackages) {
+                    try {
+                        packageManager.getPackageInfo(pkg, 0)
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(resolved)).apply {
+                            setPackage(pkg)
+                            putExtra("title", cleanTitle)
+                            putExtra("secure_uri", true)
+                            if (headerArray.isNotEmpty()) {
+                                putExtra("headers", headerArray)
+                                putExtra("extra_headers", headerBundle)
+                            }
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                        return@runOnUiThread
+                    } catch (_: Exception) {
+                    }
+                }
+
+                try {
+                    val fallback = Intent(Intent.ACTION_VIEW, Uri.parse(resolved)).apply {
+                        putExtra("title", cleanTitle)
+                        putExtra("secure_uri", true)
+                        if (headerArray.isNotEmpty()) {
+                            putExtra("headers", headerArray)
+                            putExtra("extra_headers", headerBundle)
+                        }
+                    }
+                    startActivity(Intent.createChooser(fallback, "Download with 1DM / App"))
+                } catch (_: Exception) {
+                    copyToClipboard("Stream URL", resolved)
+                    Toast.makeText(
+                        this@MainActivity,
+                        "1DM+ / 1DM not found. Link copied to clipboard.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+
+        private fun unwrapProxyUrl(candidate: String): String {
+            if (candidate.isBlank()) return ""
+            return try {
+                val uri = Uri.parse(candidate)
+                val nested = uri.getQueryParameter("url")
+                    ?: uri.getQueryParameter("src")
+                    ?: uri.getQueryParameter("target")
+                if (!nested.isNullOrBlank() && (nested.startsWith("http://") || nested.startsWith("https://"))) {
+                    nested
+                } else {
+                    candidate
+                }
+            } catch (_: Exception) {
+                candidate
             }
         }
 
@@ -185,8 +358,7 @@ class MainActivity : AppCompatActivity() {
         if (url.isBlank()) return ""
         if (url.startsWith("http://") || url.startsWith("https://")) return url
         val base = try {
-            val current = webView.url ?: startUrl
-            URL(current)
+            URL(webView.url ?: startUrl)
         } catch (_: Exception) {
             return startUrl.trimEnd('/') + "/" + url.trimStart('/')
         }
@@ -226,77 +398,186 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        bindViews()
+        setupControls()
+        setupActivityResultLaunchers()
+        setupSwipeRefresh()
+        setupWebView()
+        setupBackNavigation()
+
+        devMode = DevConfig.isEnabled(this)
+        startUrl = if (devMode) DevConfig.getDevUrl(this) else NodeService.serverUrl(this)
+        webView.visibility = View.INVISIBLE
+
+        if (devMode) {
+            webViewSwitchConfirmRow.visibility = View.GONE
+            quickRestartBtn.visibility = View.GONE
+            quickLogsBtn.visibility = View.GONE
+            Log.i(TAG, "Dev server mode: loading $startUrl, node install skipped")
+            waitForServer(startUrl, "$startUrl/api/health", waitForDrop = false)
+        } else {
+            NodeService.onStatusChange = statusChangeListener
+            NodeService.start(this)
+            waitForServer(startUrl, NodeService.healthUrl(this), waitForDrop = false)
+        }
+    }
+
+    private fun bindViews() {
         webView = findViewById(R.id.webView)
         swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout)
         progressBar = findViewById(R.id.progressBar)
         statusText = findViewById(R.id.statusText)
         bootOverlay = findViewById(R.id.bootOverlay)
+        bootActions = findViewById(R.id.bootActions)
+        bootLogsBtn = findViewById(R.id.bootLogsBtn)
+        bootRetryBtn = findViewById(R.id.bootRetryBtn)
+
         fullscreenContainer = findViewById(R.id.fullscreenContainer)
         fullscreenHudText = findViewById(R.id.fullscreenHudText)
+
         verifyOverlay = findViewById(R.id.verifyOverlay)
+        verifyStatusDot = findViewById(R.id.verifyStatusDot)
+        verifyHostText = findViewById(R.id.verifyHostText)
         verifyStatusText = findViewById(R.id.verifyStatusText)
         verifyUseCookieBtn = findViewById(R.id.verifyUseCookieBtn)
+        verifyReloadBtn = findViewById(R.id.verifyReloadBtn)
         verifyOpenBrowserBtn = findViewById(R.id.verifyOpenBrowserBtn)
         verifyCloseBtn = findViewById(R.id.verifyCloseBtn)
+        verifyProgressBar = findViewById(R.id.verifyProgressBar)
         verifyWebView = findViewById(R.id.verifyWebView)
+
         shutdownOverlay = findViewById(R.id.shutdownOverlay)
         shutdownConfirmOverlay = findViewById(R.id.shutdownConfirmOverlay)
-        shutdownConfirmArrow = findViewById(R.id.shutdownConfirmArrow)
         shutdownConfirmText = findViewById(R.id.shutdownConfirmText)
         shutdownConfirmSubtext = findViewById(R.id.shutdownConfirmSubtext)
+        webViewSwitchConfirmRow = findViewById(R.id.webViewSwitchConfirmRow)
+        webViewSwitchConfirm = findViewById(R.id.webViewSwitchConfirm)
+        anilistThemeSwitchConfirm = findViewById(R.id.anilistThemeSwitchConfirm)
+        sleepTimerStatusText = findViewById(R.id.sleepTimerStatusText)
+        sleepChips = mapOf(
+            0 to findViewById(R.id.sleepChipOff),
+            15 to findViewById(R.id.sleepChip15),
+            30 to findViewById(R.id.sleepChip30),
+            45 to findViewById(R.id.sleepChip45),
+            60 to findViewById(R.id.sleepChip60),
+        )
+        quickLogsBtn = findViewById(R.id.quickLogsBtn)
+        quickRestartBtn = findViewById(R.id.quickRestartBtn)
         shutdownConfirmAccept = findViewById(R.id.shutdownConfirmAccept)
         shutdownConfirmCancel = findViewById(R.id.shutdownConfirmCancel)
+
         serverPanel = findViewById(R.id.serverPanel)
-        serverUrlText = findViewById(R.id.serverUrlText)
+        serverQrContainer = findViewById(R.id.serverQrContainer)
         serverQrImage = findViewById(R.id.serverQrImage)
+        localUrlRow = findViewById(R.id.localUrlRow)
+        serverLocalUrlText = findViewById(R.id.serverLocalUrlText)
+        lanUrlRow = findViewById(R.id.lanUrlRow)
+        serverLanUrlText = findViewById(R.id.serverLanUrlText)
         webViewSwitch = findViewById(R.id.webViewSwitch)
-        webViewSwitchConfirm = findViewById(R.id.webViewSwitchConfirm)
         anilistThemeSwitch = findViewById(R.id.anilistThemeSwitch)
-        anilistThemeSwitchConfirm = findViewById(R.id.anilistThemeSwitchConfirm)
-        sleepTimerBtn = findViewById(R.id.sleepTimerBtn)
         restartServerBtn = findViewById(R.id.restartServerBtn)
         viewLogsBtn = findViewById(R.id.viewLogsBtn)
         stopServerBtn = findViewById(R.id.stopServerBtn)
+
         logsOverlay = findViewById(R.id.logsOverlay)
+        logsCountText = findViewById(R.id.logsCountText)
+        logsClearBtn = findViewById(R.id.logsClearBtn)
+        logsCopyBtn = findViewById(R.id.logsCopyBtn)
+        logsCloseBtn = findViewById(R.id.logsCloseBtn)
         logsScroll = findViewById(R.id.logsScroll)
         logsText = findViewById(R.id.logsText)
-        logsCloseBtn = findViewById(R.id.logsCloseBtn)
+    }
 
+    private fun setupControls() {
         val prefs = getSharedPreferences(SetupActivity.PREFS_NAME, MODE_PRIVATE)
         webviewEnabled = prefs.getBoolean(SetupActivity.KEY_WEBVIEW_ENABLED, true)
-        anilistThemeEnabled = prefs.getBoolean(SetupActivity.KEY_ANILIST_THEME, true)
-        webViewSwitch.isChecked = webviewEnabled
-        webViewSwitchConfirm.isChecked = webviewEnabled
-        anilistThemeSwitch.isChecked = anilistThemeEnabled
-        anilistThemeSwitchConfirm.isChecked = anilistThemeEnabled
+        anilistThemeEnabled = prefs.getBoolean(SetupActivity.KEY_ANILIST_THEME, false)
+
+        syncWebViewSwitches()
+        syncAnilistThemeSwitches()
+        updateSleepChips()
+
         webViewSwitch.setOnCheckedChangeListener { _, checked ->
-            setWebViewEnabled(checked)
+            if (!suppressSwitchCallbacks) setWebViewEnabled(checked)
         }
         webViewSwitchConfirm.setOnCheckedChangeListener { _, checked ->
-            setWebViewEnabled(checked)
+            if (!suppressSwitchCallbacks) setWebViewEnabled(checked)
         }
         anilistThemeSwitch.setOnCheckedChangeListener { _, checked ->
-            setAnilistThemeEnabled(checked)
+            if (!suppressSwitchCallbacks) setAnilistThemeEnabled(checked)
         }
         anilistThemeSwitchConfirm.setOnCheckedChangeListener { _, checked ->
-            setAnilistThemeEnabled(checked)
-        }
-        sleepTimerBtn.setOnClickListener {
-            cycleSleepTimer()
-        }
-        restartServerBtn.setOnClickListener {
-            restartServer()
-        }
-        viewLogsBtn.setOnClickListener {
-            showLogsOverlay()
-        }
-        logsCloseBtn.setOnClickListener {
-            closeLogsOverlay()
-        }
-        stopServerBtn.setOnClickListener {
-            gracefulShutdown()
+            if (!suppressSwitchCallbacks) setAnilistThemeEnabled(checked)
         }
 
+        sleepChips.forEach { (minutes, btn) ->
+            btn.setOnClickListener { setSleepTimer(minutes) }
+        }
+
+        localUrlRow.setOnClickListener {
+            if (currentLocalUrl.isNotBlank()) copyToClipboard("Local URL", currentLocalUrl)
+        }
+        lanUrlRow.setOnClickListener {
+            currentLanUrl?.let { copyToClipboard("LAN URL", it) }
+        }
+
+        restartServerBtn.setOnClickListener { restartServer() }
+        viewLogsBtn.setOnClickListener { showLogsOverlay() }
+        stopServerBtn.setOnClickListener { gracefulShutdown() }
+
+        quickLogsBtn.setOnClickListener {
+            hideShutdownConfirm()
+            showLogsOverlay()
+        }
+        quickRestartBtn.setOnClickListener {
+            hideShutdownConfirm()
+            restartServer()
+        }
+
+        bootLogsBtn.setOnClickListener { showLogsOverlay() }
+        bootRetryBtn.setOnClickListener {
+            if (devMode) {
+                waitForServer(startUrl, "$startUrl/api/health", waitForDrop = false)
+            } else {
+                restartServer()
+            }
+        }
+
+        logsClearBtn.setOnClickListener {
+            NodeService.clearLogs()
+            logsText.text = "Logs cleared."
+            logsCountText.text = "0 lines"
+        }
+        logsCopyBtn.setOnClickListener {
+            val text = NodeService.recentLogs().joinToString("\n")
+            if (text.isBlank()) {
+                Toast.makeText(this, "No logs to copy.", Toast.LENGTH_SHORT).show()
+            } else {
+                copyToClipboard("Server logs", text)
+            }
+        }
+        logsCloseBtn.setOnClickListener { closeLogsOverlay() }
+
+        shutdownConfirmAccept.setOnClickListener {
+            if (shutdownConfirmVisible) {
+                hideShutdownConfirm()
+                gracefulShutdown()
+            }
+        }
+        shutdownConfirmCancel.setOnClickListener { hideShutdownConfirm() }
+        shutdownConfirmOverlay.setOnClickListener { hideShutdownConfirm() }
+    }
+
+    private fun copyToClipboard(label: String, text: String) {
+        try {
+            val cm = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
+            cm?.setPrimaryClip(ClipData.newPlainText(label, text))
+            Toast.makeText(this, "$label copied.", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun setupActivityResultLaunchers() {
         fileChooserLauncher =
             registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                 val callback = fileChooserCallback ?: return@registerForActivityResult
@@ -336,8 +617,10 @@ class MainActivity : AppCompatActivity() {
                 }
                 saveDownloadToUri(downloadUrl, result.data!!.data!!, pendingDownloadFileName)
             }
+    }
 
-        swipeRefreshLayout.setColorSchemeColors(0xFF8B5CF6.toInt())
+    private fun setupSwipeRefresh() {
+        updateSwipeRefreshColor()
         swipeRefreshLayout.setDistanceToTriggerSync(refreshTriggerDistancePx)
         swipeRefreshLayout.setOnChildScrollUpCallback { _, _ ->
             customView != null || webView.canScrollVertically(-1)
@@ -350,19 +633,23 @@ class MainActivity : AppCompatActivity() {
             }
         }
         updateGestureState()
+    }
 
-        shutdownConfirmAccept.setOnClickListener {
-            if (shutdownConfirmVisible) {
-                hideShutdownConfirm()
-                gracefulShutdown()
-            }
+    private fun updateSwipeRefreshColor() {
+        val color = if (anilistThemeEnabled) {
+            ContextCompat.getColor(this, R.color.dango_accent)
+        } else {
+            0xFF8B5CF6.toInt()
         }
+        swipeRefreshLayout.setColorSchemeColors(color)
+        swipeRefreshLayout.setProgressBackgroundColorSchemeColor(
+            ContextCompat.getColor(this, R.color.dango_surface)
+        )
+    }
 
-        shutdownConfirmCancel.setOnClickListener {
-            hideShutdownConfirm()
-        }
-
-        webView.setBackgroundColor(0xFF0B1622.toInt())
+    @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
+    private fun setupWebView() {
+        webView.setBackgroundColor(ContextCompat.getColor(this, R.color.dango_bg))
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -476,12 +763,10 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                if (!serverReady) {
-                    return
-                }
+                if (!serverReady) return
                 if (newProgress >= 100) {
                     progressBar.visibility = View.GONE
-                } else {
+                } else if (bootOverlay.visibility == View.VISIBLE) {
                     statusText.visibility = View.GONE
                     progressBar.visibility = View.VISIBLE
                 }
@@ -527,19 +812,10 @@ class MainActivity : AppCompatActivity() {
                 }
                 customView = view
                 customViewCallback = callback
-                updateGestureState()
-
-                savedSystemUiVisibility = window.decorView.systemUiVisibility
                 savedOrientation = requestedOrientation
-
-                window.decorView.systemUiVisibility = (
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                        View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                        View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                        View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                        View.SYSTEM_UI_FLAG_FULLSCREEN or
-                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                )
+                savedScreenBrightness = window.attributes.screenBrightness
+                updateGestureState()
+                enterImmersiveMode()
 
                 fullscreenContainer.addView(
                     view,
@@ -562,40 +838,19 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onHideCustomView() {
-                if (customView == null) return
-
-                webView.visibility = View.VISIBLE
-                fullscreenContainer.visibility = View.GONE
-                fullscreenHudText.visibility = View.GONE
-                customView?.let { fullscreenContainer.removeView(it) }
-
-                window.decorView.systemUiVisibility = savedSystemUiVisibility
-                try {
-                    requestedOrientation = savedOrientation
-                } catch (_: Exception) {
-                }
-
-                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                swipeRefreshLayout.isEnabled = true
-
-                customViewCallback?.onCustomViewHidden()
-                customViewCallback = null
-                customView = null
-                updateGestureState()
+                exitFullscreenView()
             }
 
-            override fun getDefaultVideoPoster(): android.graphics.Bitmap? {
-                return android.graphics.Bitmap.createBitmap(
-                    1,
-                    1,
-                    android.graphics.Bitmap.Config.ARGB_8888
-                )
+            override fun getDefaultVideoPoster(): Bitmap {
+                return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
             }
         }
 
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         webView.setOnTouchListener { _, event -> handleEdgeSwipe(event) }
+    }
 
+    private fun setupBackNavigation() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
@@ -608,32 +863,74 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     shutdownConfirmVisible -> hideShutdownConfirm()
-                    customView != null -> hideFullscreen()
+                    customView != null -> exitFullscreenView()
                     serverPanel.visibility == View.VISIBLE -> gracefulShutdown()
                     webView.canGoBack() -> webView.goBack()
                     else -> gracefulShutdown()
                 }
             }
         })
+    }
 
-        devMode = DevConfig.isEnabled(this)
-        startUrl = if (devMode) DevConfig.getDevUrl(this) else NodeService.serverUrl(this)
-        webView.visibility = View.INVISIBLE
-        if (devMode) {
-            webViewSwitchConfirm.visibility = View.GONE
-            Log.i(TAG, "Dev server mode: loading $startUrl, node install skipped")
-            waitForServer(startUrl, "$startUrl/api/health")
-        } else {
-            NodeService.onStatusChange = { running ->
-                if (!running && !devMode) {
-                    runOnUiThread {
-                        if (!isFinishing && !shuttingDown) finish()
-                    }
-                }
+    private fun enterImmersiveMode() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.insetsController?.let { controller ->
+                controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+                controller.systemBarsBehavior =
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             }
-            NodeService.start(this)
-            waitForServer(startUrl, NodeService.healthUrl(this))
+        } else {
+            @Suppress("DEPRECATION")
+            savedSystemUiVisibility = window.decorView.systemUiVisibility
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = (
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                    View.SYSTEM_UI_FLAG_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                )
         }
+    }
+
+    private fun exitImmersiveMode() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.insetsController?.show(
+                WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars()
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = savedSystemUiVisibility
+        }
+    }
+
+    private fun exitFullscreenView() {
+        if (customView == null) return
+
+        webView.visibility = View.VISIBLE
+        fullscreenContainer.visibility = View.GONE
+        fullscreenHudText.visibility = View.GONE
+        hudHideJob?.cancel()
+        customView?.let { fullscreenContainer.removeView(it) }
+
+        exitImmersiveMode()
+        try {
+            requestedOrientation = savedOrientation
+        } catch (_: Exception) {
+        }
+
+        // Restore window brightness adjusted by fullscreen gesture
+        val lp = window.attributes
+        lp.screenBrightness = savedScreenBrightness
+        window.attributes = lp
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        val callback = customViewCallback
+        customViewCallback = null
+        customView = null
+        callback?.onCustomViewHidden()
+        updateGestureState()
     }
 
     private fun buildFileChooserIntent(params: WebChromeClient.FileChooserParams): Intent {
@@ -693,11 +990,7 @@ class MainActivity : AppCompatActivity() {
             createDocumentLauncher?.launch(saveIntent)
         } catch (_: Exception) {
             pendingDownloadUrl = null
-            Toast.makeText(
-                this,
-                "Export failed.",
-                Toast.LENGTH_LONG
-            ).show()
+            Toast.makeText(this, "Export failed.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -745,8 +1038,10 @@ class MainActivity : AppCompatActivity() {
                     if (fileName.endsWith(".db", ignoreCase = true)) {
                         val header = ByteArray(16)
                         download.inputStream().use { input ->
-                            check(input.read(header) == header.size &&
-                                header.contentEquals("SQLite format 3\u0000".toByteArray(Charsets.US_ASCII))) {
+                            check(
+                                input.read(header) == header.size &&
+                                    header.contentEquals("SQLite format 3\u0000".toByteArray(Charsets.US_ASCII))
+                            ) {
                                 "Invalid SQLite export"
                             }
                         }
@@ -795,15 +1090,9 @@ class MainActivity : AppCompatActivity() {
                 val dy = event.y - swipeStartY
                 val horizontalDistance = if (swipeFromLeftEdge) dx else -dx
                 val mostlyHorizontal = abs(dx) > abs(dy) * 1.5f
-                val movingOutward = horizontalDistance > resources.displayMetrics.density * 20f
-                val movingWrongWay = horizontalDistance < 0f
 
                 if (!swipeActive) {
-                    if (mostlyHorizontal && movingOutward && !movingWrongWay) {
-                        swipeActive = true
-                    } else {
-                        return false
-                    }
+                    return false
                 }
 
                 val driftTooLarge = abs(dy) > swipeMaxVerticalDriftPx
@@ -816,7 +1105,7 @@ class MainActivity : AppCompatActivity() {
                     return true
                 }
 
-                if (driftTooLarge || !mostlyHorizontal) {
+                if (driftTooLarge || directionWrong) {
                     swipeActive = false
                     return false
                 }
@@ -834,6 +1123,7 @@ class MainActivity : AppCompatActivity() {
     private fun injectAnilistTheme() {
         val js = """
             (function() {
+                window.__dangoAnilistEnabled = true;
                 if (!document.getElementById('dango-anilist-theme')) {
                     var style = document.createElement('style');
                     style.id = 'dango-anilist-theme';
@@ -866,14 +1156,14 @@ class MainActivity : AppCompatActivity() {
                             backdrop-filter: blur(10px) !important;
                         }
                         [class*="card" i], [class*="modal" i] {
-                            border-radius: 6px !important;
+                            border-radius: 10px !important;
                         }
                         ::-webkit-scrollbar {
                             width: 4px;
                             height: 4px;
                         }
                         ::-webkit-scrollbar-thumb {
-                            background: #1e2c3e;
+                            background: #26374d;
                             border-radius: 4px;
                         }
                     `;
@@ -923,11 +1213,14 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 function polishDom() {
+                    if (!window.__dangoAnilistEnabled) return;
                     var header = document.querySelector('header');
                     if (header) {
                         var imgs = header.querySelectorAll('img');
                         for (var k = 0; k < imgs.length; k++) {
                             var img = imgs[k];
+                            var hint = ((img.getAttribute('src') || '') + ' ' + (img.getAttribute('alt') || '')).toLowerCase();
+                            if (hint.indexOf('logo') === -1 && hint.indexOf('dango') === -1) continue;
                             var box = img.closest('a, button') || img.parentElement;
                             if (box && !box.getAttribute('data-anilist-brand')) {
                                 box.setAttribute('data-anilist-brand', '1');
@@ -936,7 +1229,7 @@ class MainActivity : AppCompatActivity() {
                                 box.style.width = 'auto';
                                 box.style.height = 'auto';
                                 box.style.padding = '0 6px';
-                                box.innerHTML = '<span style="font-weight:800;font-size:19px;letter-spacing:-0.02em;color:#edf1f5;">dan<span style="color:#3db4f2;">go</span></span>';
+                                box.innerHTML = '<span style="font-weight:800;font-size:19px;letter-spacing:-0.02em;color:#f1f5f9;">dan<span style="color:#3db4f2;">go</span></span>';
                             }
                         }
                     }
@@ -951,12 +1244,16 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 polishDom();
-                if (!window.__dangoAnilistObserver) {
-                    window.__dangoAnilistObserver = true;
-                    new MutationObserver(function() { polishDom(); }).observe(document.body || document.documentElement, {
-                        childList: true,
-                        subtree: true
-                    });
+                if (document.body && !window.__dangoAnilistObserver) {
+                    try {
+                        window.__dangoAnilistObserver = true;
+                        new MutationObserver(function() { polishDom(); }).observe(document.body, {
+                            childList: true,
+                            subtree: true
+                        });
+                    } catch (e) {
+                        window.__dangoAnilistObserver = false;
+                    }
                 }
             })();
         """.trimIndent()
@@ -972,26 +1269,34 @@ class MainActivity : AppCompatActivity() {
         getSharedPreferences(SetupActivity.PREFS_NAME, MODE_PRIVATE).edit()
             .putBoolean(SetupActivity.KEY_ANILIST_THEME, enabled).apply()
         syncAnilistThemeSwitches()
+        updateSwipeRefreshColor()
+
+        val url = webView.url
+        if (url.isNullOrBlank() || !isDangoServerUrl(url)) return
+
         if (enabled) {
-            val url = webView.url
-            if (!url.isNullOrBlank() && isDangoServerUrl(url)) {
-                injectAnilistTheme()
-            }
+            injectAnilistTheme()
         } else {
+            // Reload cleanly so stylesheet rule replacements & logo swaps revert completely.
             webView.evaluateJavascript(
-                "var s = document.getElementById('dango-anilist-theme'); if (s) s.remove();",
+                "window.__dangoAnilistEnabled = false; var s = document.getElementById('dango-anilist-theme'); if (s) s.remove();",
                 null
             )
+            if (webviewEnabled && serverReady) {
+                webView.reload()
+            }
         }
     }
 
     private fun syncAnilistThemeSwitches() {
+        suppressSwitchCallbacks = true
         if (anilistThemeSwitch.isChecked != anilistThemeEnabled) {
             anilistThemeSwitch.isChecked = anilistThemeEnabled
         }
         if (anilistThemeSwitchConfirm.isChecked != anilistThemeEnabled) {
             anilistThemeSwitchConfirm.isChecked = anilistThemeEnabled
         }
+        suppressSwitchCallbacks = false
     }
 
     private fun updateGestureState() {
@@ -1028,10 +1333,22 @@ class MainActivity : AppCompatActivity() {
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(verifyWebView, true)
 
+        verifyWebView.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                if (newProgress in 1..99) {
+                    verifyProgressBar.visibility = View.VISIBLE
+                    verifyProgressBar.progress = newProgress
+                } else {
+                    verifyProgressBar.visibility = View.GONE
+                }
+            }
+        }
+
         verifyWebView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url?.toString().orEmpty()
                 if (url.startsWith("http://") || url.startsWith("https://")) {
+                    lastVerifyUrl = url
                     return false
                 }
                 if (url.isNotBlank()) {
@@ -1044,69 +1361,85 @@ class MainActivity : AppCompatActivity() {
                 return false
             }
 
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                if (!url.isNullOrBlank() && url != "about:blank") {
+                    lastVerifyUrl = url
+                    updateVerifyHeader(url, hasCookie = false)
+                }
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
-                updateVerifyCookieStatus(url)
+                if (!url.isNullOrBlank() && url != "about:blank") {
+                    lastVerifyUrl = url
+                }
+                scope.launch { checkAndUpdateVerifyCookie(url ?: lastVerifyUrl) }
             }
         }
 
         verifyUseCookieBtn.setOnClickListener {
-            val cf = extractCfClearance(verifyWebView.url)
-            if (cf.isNullOrBlank()) {
+            val targetUrl = verifyWebView.url ?: lastVerifyUrl
+            scope.launch {
+                val cf = withContext(Dispatchers.IO) { extractCfClearance(targetUrl) }
+                if (cf.isNullOrBlank()) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "cf_clearance not found yet. Finish verification on the page first.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@launch
+                }
+
+                copyToClipboard("cf_clearance", cf)
+                closeVerifyOverlay()
+
+                val quoted = JSONObject.quote(cf)
+                val js = """
+                    (function(val) {
+                        function isVisible(el) {
+                            return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
+                        }
+                        var all = Array.prototype.slice.call(document.querySelectorAll('input[type="text"], input:not([type]), textarea')).filter(isVisible);
+                        var target = null;
+                        for (var i = 0; i < all.length; i++) {
+                            var meta = ((all[i].name || '') + ' ' + (all[i].id || '') + ' ' + (all[i].placeholder || '')).toLowerCase();
+                            if (/clearance|cf_clearance|cookie/.test(meta)) {
+                                target = all[i];
+                                break;
+                            }
+                        }
+                        if (!target) {
+                            var modalInputs = Array.prototype.slice.call(document.querySelectorAll('[role="dialog"] input[type="text"], .modal input[type="text"], [role="dialog"] textarea')).filter(isVisible);
+                            if (modalInputs.length) target = modalInputs[modalInputs.length - 1];
+                        }
+                        if (!target && all.length) target = all[all.length - 1];
+                        if (target) {
+                            var proto = target.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+                            var setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+                            setter.call(target, val);
+                            target.dispatchEvent(new Event('input', { bubbles: true }));
+                            target.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                    })($quoted);
+                """.trimIndent()
+                webView.evaluateJavascript(js, null)
+
                 Toast.makeText(
-                    this,
-                    "cf_clearance cookie not found yet. Finish verification on the page first.",
+                    this@MainActivity,
+                    "cf_clearance captured & filled! Tap Submit.",
                     Toast.LENGTH_LONG
                 ).show()
-                return@setOnClickListener
             }
+        }
 
-            try {
-                val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
-                clipboard?.setPrimaryClip(ClipData.newPlainText("cf_clearance", cf))
-            } catch (_: Exception) {
+        verifyReloadBtn.setOnClickListener {
+            val current = verifyWebView.url ?: lastVerifyUrl
+            if (!current.isNullOrBlank() && current != "about:blank") {
+                verifyWebView.reload()
             }
-
-            closeVerifyOverlay()
-
-            val quoted = org.json.JSONObject.quote(cf)
-            val js = """
-                (function(val) {
-                    function isVisible(el) {
-                        return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
-                    }
-                    var all = Array.prototype.slice.call(document.querySelectorAll('input[type="text"], input:not([type])')).filter(isVisible);
-                    var target = null;
-                    for (var i = 0; i < all.length; i++) {
-                        var meta = ((all[i].name || '') + ' ' + (all[i].id || '') + ' ' + (all[i].placeholder || '')).toLowerCase();
-                        if (/clearance|cf_clearance|cookie/.test(meta)) {
-                            target = all[i];
-                            break;
-                        }
-                    }
-                    if (!target) {
-                        var modalInputs = Array.prototype.slice.call(document.querySelectorAll('[role="dialog"] input[type="text"], .modal input[type="text"]')).filter(isVisible);
-                        if (modalInputs.length) target = modalInputs[modalInputs.length - 1];
-                    }
-                    if (!target && all.length) target = all[all.length - 1];
-                    if (target) {
-                        var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-                        setter.call(target, val);
-                        target.dispatchEvent(new Event('input', { bubbles: true }));
-                        target.dispatchEvent(new Event('change', { bubbles: true }));
-                    }
-                })($quoted);
-            """.trimIndent()
-            webView.evaluateJavascript(js, null)
-
-            Toast.makeText(
-                this,
-                "cf_clearance captured & filled! Tap Submit.",
-                Toast.LENGTH_LONG
-            ).show()
         }
 
         verifyOpenBrowserBtn.setOnClickListener {
-            val current = verifyWebView.url
+            val current = verifyWebView.url ?: lastVerifyUrl
             if (!current.isNullOrBlank() && current != "about:blank") {
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(current)))
@@ -1116,21 +1449,26 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        verifyCloseBtn.setOnClickListener {
-            closeVerifyOverlay()
-        }
+        verifyCloseBtn.setOnClickListener { closeVerifyOverlay() }
     }
 
     private fun showVerifyOverlay() {
         verifyOverlayVisible = true
-        verifyStatusText.text = "Complete verification, then tap Use Cookie"
-        verifyStatusText.setTextColor(0xFFF3F4F6.toInt())
+        lastVerifyUrl = null
+        verifyHostText.text = "Verification"
+        verifyStatusText.text = "Complete check, then tap Use Cookie"
+        verifyStatusText.setTextColor(ContextCompat.getColor(this, R.color.dango_text_secondary))
+        verifyStatusDot.setBackgroundResource(R.drawable.dot_pending)
+        verifyUseCookieBtn.alpha = 0.72f
+        verifyProgressBar.visibility = View.GONE
         verifyOverlay.visibility = View.VISIBLE
         updateGestureState()
+
         verifyPollJob?.cancel()
         verifyPollJob = scope.launch {
             while (isActive && verifyOverlayVisible) {
-                updateVerifyCookieStatus(verifyWebView.url)
+                val url = verifyWebView.url ?: lastVerifyUrl
+                checkAndUpdateVerifyCookie(url)
                 delay(1000)
             }
         }
@@ -1138,6 +1476,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun openVerifyOverlay(url: String) {
         showVerifyOverlay()
+        lastVerifyUrl = url
+        updateVerifyHeader(url, hasCookie = false)
         verifyWebView.loadUrl(url)
     }
 
@@ -1145,10 +1485,39 @@ class MainActivity : AppCompatActivity() {
         verifyOverlayVisible = false
         verifyPollJob?.cancel()
         verifyPollJob = null
+        lastVerifyUrl = null
+        verifyProgressBar.visibility = View.GONE
         verifyOverlay.visibility = View.GONE
         verifyWebView.stopLoading()
         verifyWebView.loadUrl("about:blank")
         updateGestureState()
+    }
+
+    private suspend fun checkAndUpdateVerifyCookie(url: String?) {
+        if (!verifyOverlayVisible) return
+        val hasCookie = withContext(Dispatchers.IO) { !extractCfClearance(url).isNullOrBlank() }
+        if (!verifyOverlayVisible) return
+        updateVerifyHeader(url, hasCookie)
+    }
+
+    private fun updateVerifyHeader(url: String?, hasCookie: Boolean) {
+        val host = try {
+            if (!url.isNullOrBlank() && url != "about:blank") Uri.parse(url).host else null
+        } catch (_: Exception) {
+            null
+        }
+        verifyHostText.text = host?.takeIf { it.isNotBlank() } ?: "Verification"
+        if (hasCookie) {
+            verifyStatusDot.setBackgroundResource(R.drawable.dot_online)
+            verifyStatusText.text = "cf_clearance ready — tap Use Cookie"
+            verifyStatusText.setTextColor(ContextCompat.getColor(this, R.color.dango_success))
+            verifyUseCookieBtn.alpha = 1.0f
+        } else {
+            verifyStatusDot.setBackgroundResource(R.drawable.dot_pending)
+            verifyStatusText.text = "Complete check, then tap Use Cookie"
+            verifyStatusText.setTextColor(ContextCompat.getColor(this, R.color.dango_text_secondary))
+            verifyUseCookieBtn.alpha = 0.72f
+        }
     }
 
     private fun extractCfClearance(url: String?): String? {
@@ -1164,6 +1533,12 @@ class MainActivity : AppCompatActivity() {
             val host = Uri.parse(url).host
             if (!host.isNullOrBlank()) {
                 cm.getCookie("https://$host")?.let { candidates.add(it) }
+                cm.getCookie("http://$host")?.let { candidates.add(it) }
+                val parts = host.split(".")
+                if (parts.size > 2) {
+                    val parentDomain = parts.takeLast(2).joinToString(".")
+                    cm.getCookie("https://$parentDomain")?.let { candidates.add(it) }
+                }
             }
         } catch (_: Exception) {
         }
@@ -1176,59 +1551,56 @@ class MainActivity : AppCompatActivity() {
         return null
     }
 
-    private fun updateVerifyCookieStatus(url: String?) {
-        if (!verifyOverlayVisible) return
-        val cf = extractCfClearance(url)
-        if (!cf.isNullOrBlank()) {
-            verifyStatusText.text = "cf_clearance ready! Tap Use Cookie"
-            verifyStatusText.setTextColor(0xFF4ADE80.toInt())
-        } else {
-            val host = try {
-                url?.let { Uri.parse(it).host }
-            } catch (_: Exception) {
-                null
-            }
-            verifyStatusText.text = if (!host.isNullOrBlank() && url != "about:blank") {
-                "Verify on $host, then tap Use Cookie"
-            } else {
-                "Complete verification, then tap Use Cookie"
-            }
-            verifyStatusText.setTextColor(0xFFF3F4F6.toInt())
-        }
-    }
-
     private fun showShutdownConfirm() {
         shutdownConfirmVisible = true
-        shutdownConfirmOverlay.visibility = View.VISIBLE
-        shutdownConfirmArrow.text = if (swipeFromLeftEdge) ">" else "<"
-        shutdownConfirmArrow.gravity = if (swipeFromLeftEdge) Gravity.START else Gravity.END
-        shutdownConfirmText.text = "Shut down dango?"
+        shutdownConfirmText.text = "Quick Controls"
         shutdownConfirmSubtext.text = if (swipeFromLeftEdge) {
-            "You swiped in from the left edge."
+            "Opened from left edge — adjust settings or stop dango."
         } else {
-            "You swiped in from the right edge."
+            "Opened from right edge — adjust settings or stop dango."
         }
+        shutdownConfirmOverlay.alpha = 0f
+        shutdownConfirmOverlay.visibility = View.VISIBLE
+        shutdownConfirmOverlay.animate().alpha(1f).setDuration(160).start()
         updateGestureState()
     }
 
     private fun hideShutdownConfirm() {
         shutdownConfirmVisible = false
+        shutdownConfirmOverlay.animate().cancel()
         shutdownConfirmOverlay.visibility = View.GONE
         swipeEdgeTriggered = false
         swipeActive = false
         updateGestureState()
     }
 
-    private fun waitForServer(pageUrl: String, healthUrl: String) {
-        statusText.text = if (devMode) "Connecting to dev server..." else "Starting dango..."
+    private fun waitForServer(pageUrl: String, healthUrl: String, waitForDrop: Boolean) {
+        waitJob?.cancel()
+        bootActions.visibility = View.GONE
+        statusText.text = when {
+            waitForDrop -> "Restarting dango..."
+            devMode -> "Connecting to dev server..."
+            else -> "Starting dango..."
+        }
         bootOverlay.visibility = View.VISIBLE
         statusText.visibility = View.VISIBLE
         progressBar.visibility = View.VISIBLE
         webView.visibility = View.INVISIBLE
 
-        scope.launch {
+        waitJob = scope.launch {
+            if (waitForDrop) {
+                withContext(Dispatchers.IO) {
+                    for (i in 1..20) {
+                        if (!isHealthReady(healthUrl)) break
+                        delay(500)
+                    }
+                }
+                statusText.text = "Starting dango..."
+            }
+
             val ready = withContext(Dispatchers.IO) {
                 for (i in 1..120) {
+                    if (!isActive) return@withContext false
                     if (isHealthReady(healthUrl)) {
                         return@withContext true
                     }
@@ -1237,19 +1609,23 @@ class MainActivity : AppCompatActivity() {
                 false
             }
 
+            if (!isActive || shuttingDown) return@launch
             if (ready) {
                 onServerReady(pageUrl)
             } else {
+                progressBar.visibility = View.GONE
                 statusText.text = if (devMode) {
                     "Dev server unreachable at $pageUrl"
                 } else {
                     "Server failed to start."
                 }
+                bootActions.visibility = View.VISIBLE
             }
         }
     }
 
     private fun pollHealthOnce() {
+        if (waitJob?.isActive == true) return
         scope.launch {
             val ready = withContext(Dispatchers.IO) {
                 isHealthReady(NodeService.healthUrl(this@MainActivity))
@@ -1266,6 +1642,7 @@ class MainActivity : AppCompatActivity() {
         if (serverReady || shuttingDown) return
         serverReady = true
         bootOverlay.visibility = View.GONE
+        bootActions.visibility = View.GONE
         statusText.visibility = View.GONE
         progressBar.visibility = View.GONE
         if (webviewEnabled) {
@@ -1296,12 +1673,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun syncWebViewSwitches() {
+        suppressSwitchCallbacks = true
         if (webViewSwitch.isChecked != webviewEnabled) {
             webViewSwitch.isChecked = webviewEnabled
         }
         if (webViewSwitchConfirm.isChecked != webviewEnabled) {
             webViewSwitchConfirm.isChecked = webviewEnabled
         }
+        suppressSwitchCallbacks = false
     }
 
     private fun enterWebViewMode(url: String = startUrl) {
@@ -1324,34 +1703,48 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateServerUrlText() {
-        val lanIp = getLanIp()
         val port = NodeService.serverPort(this)
+        currentLocalUrl = "http://localhost:$port"
+        serverLocalUrlText.text = currentLocalUrl
+
+        val lanIp = getLanIp()
         if (lanIp != null) {
             val lanUrl = "http://$lanIp:$port"
-            serverUrlText.text = "On this device:\nhttp://localhost:$port\n\nOn your network:\n$lanUrl"
-            val qr = generateQrBitmap(lanUrl, (resources.displayMetrics.density * 140).toInt())
-            if (qr != null) {
-                serverQrImage.setImageBitmap(qr)
-                serverQrImage.visibility = View.VISIBLE
-            } else {
-                serverQrImage.visibility = View.GONE
+            currentLanUrl = lanUrl
+            serverLanUrlText.text = lanUrl
+            lanUrlRow.visibility = View.VISIBLE
+            serverQrContainer.visibility = View.VISIBLE
+            qrJob?.cancel()
+            val sizePx = (resources.displayMetrics.density * 148).toInt()
+            qrJob = scope.launch {
+                val qr = withContext(Dispatchers.Default) { generateQrBitmap(lanUrl, sizePx) }
+                if (qr != null) {
+                    serverQrImage.setImageBitmap(qr)
+                    serverQrContainer.visibility = View.VISIBLE
+                } else {
+                    serverQrContainer.visibility = View.GONE
+                }
             }
         } else {
-            serverUrlText.text = "On this device:\nhttp://localhost:$port"
-            serverQrImage.visibility = View.GONE
+            currentLanUrl = null
+            lanUrlRow.visibility = View.GONE
+            serverQrContainer.visibility = View.GONE
         }
     }
 
     private fun generateQrBitmap(content: String, sizePx: Int): Bitmap? {
         return try {
             val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, sizePx, sizePx)
-            val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.RGB_565)
-            for (x in 0 until sizePx) {
-                for (y in 0 until sizePx) {
-                    bmp.setPixel(x, y, if (matrix.get(x, y)) 0xFF0B1622.toInt() else 0xFFFFFFFF.toInt())
+            val pixels = IntArray(sizePx * sizePx)
+            val fg = 0xFF0B1622.toInt()
+            val bg = 0xFFFFFFFF.toInt()
+            for (y in 0 until sizePx) {
+                val offset = y * sizePx
+                for (x in 0 until sizePx) {
+                    pixels[offset + x] = if (matrix.get(x, y)) fg else bg
                 }
             }
-            bmp
+            Bitmap.createBitmap(pixels, sizePx, sizePx, Bitmap.Config.RGB_565)
         } catch (_: Exception) {
             null
         }
@@ -1361,13 +1754,31 @@ class MainActivity : AppCompatActivity() {
         logsOverlayVisible = true
         val lines = NodeService.recentLogs()
         logsText.text = if (lines.isEmpty()) "No logs yet." else lines.joinToString("\n")
+        logsCountText.text = "${lines.size} lines • Live"
         logsOverlay.visibility = View.VISIBLE
+        NodeService.onLogLine = logLineListener
         updateGestureState()
+        logsScroll.post { logsScroll.fullScroll(View.FOCUS_DOWN) }
+    }
+
+    private fun appendLiveLogLine(line: String) {
+        val current = logsText.text?.toString().orEmpty()
+        if (current == "No logs yet." || current == "Logs cleared.") {
+            logsText.text = line
+        } else {
+            val lines = NodeService.recentLogs()
+            logsText.text = lines.joinToString("\n")
+        }
+        val count = NodeService.recentLogs().size
+        logsCountText.text = "$count lines • Live"
         logsScroll.post { logsScroll.fullScroll(View.FOCUS_DOWN) }
     }
 
     private fun closeLogsOverlay() {
         logsOverlayVisible = false
+        if (NodeService.onLogLine === logLineListener) {
+            NodeService.onLogLine = null
+        }
         logsOverlay.visibility = View.GONE
         updateGestureState()
     }
@@ -1377,27 +1788,23 @@ class MainActivity : AppCompatActivity() {
         serverReady = false
         webViewLoaded = false
         serverPanel.visibility = View.GONE
-        bootOverlay.visibility = View.VISIBLE
-        statusText.text = "Restarting dango..."
-        statusText.visibility = View.VISIBLE
-        progressBar.visibility = View.VISIBLE
+        closeLogsOverlay()
         NodeService.restart(this)
-        waitForServer(startUrl, NodeService.healthUrl(this))
+        waitForServer(startUrl, NodeService.healthUrl(this), waitForDrop = true)
     }
 
-    private fun cycleSleepTimer() {
-        val options = listOf(0, 15, 30, 45, 60)
-        val idx = options.indexOf(sleepTimerMinutes)
-        sleepTimerMinutes = options[(idx + 1) % options.size]
+    private fun setSleepTimer(minutes: Int) {
+        sleepTimerMinutes = minutes
         sleepTimerJob?.cancel()
-        if (sleepTimerMinutes == 0) {
-            sleepTimerBtn.text = "Sleep timer: Off"
+        updateSleepChips()
+        if (minutes == 0) {
+            sleepTimerStatusText.text = "Sleep timer: Off"
             Toast.makeText(this, "Sleep timer off", Toast.LENGTH_SHORT).show()
             return
         }
-        sleepTimerBtn.text = "Sleep timer: ${sleepTimerMinutes}m"
-        Toast.makeText(this, "Sleep timer set for ${sleepTimerMinutes}m", Toast.LENGTH_SHORT).show()
-        val durationMs = sleepTimerMinutes * 60_000L
+        sleepTimerStatusText.text = "Sleep timer: ${minutes}m active"
+        Toast.makeText(this, "dango will pause & shut down in ${minutes}m", Toast.LENGTH_SHORT).show()
+        val durationMs = minutes * 60_000L
         sleepTimerJob = scope.launch {
             delay(durationMs)
             webView.evaluateJavascript(
@@ -1405,6 +1812,18 @@ class MainActivity : AppCompatActivity() {
                 null
             )
             gracefulShutdown()
+        }
+    }
+
+    private fun updateSleepChips() {
+        val activeText = ContextCompat.getColor(this, R.color.dango_accent)
+        val inactiveText = ContextCompat.getColor(this, R.color.dango_text_secondary)
+        SLEEP_OPTIONS.forEach { minutes ->
+            val btn = sleepChips[minutes] ?: return@forEach
+            val selected = minutes == sleepTimerMinutes
+            btn.setBackgroundResource(if (selected) R.drawable.bg_chip_active else R.drawable.bg_chip)
+            btn.setTextColor(if (selected) activeText else inactiveText)
+            btn.isSelected = selected
         }
     }
 
@@ -1436,10 +1855,14 @@ class MainActivity : AppCompatActivity() {
         }
         if (shuttingDown) return
         shuttingDown = true
+        waitJob?.cancel()
+        qrJob?.cancel()
         sleepTimerJob?.cancel()
         verifyPollJob?.cancel()
+        hudHideJob?.cancel()
         verifyOverlayVisible = false
         logsOverlayVisible = false
+        if (NodeService.onLogLine === logLineListener) NodeService.onLogLine = null
         verifyOverlay.visibility = View.GONE
         logsOverlay.visibility = View.GONE
         webView.stopLoading()
@@ -1450,28 +1873,6 @@ class MainActivity : AppCompatActivity() {
         updateGestureState()
         NodeService.stop(this)
         finishAndRemoveTask()
-    }
-
-    private fun hideFullscreen() {
-        if (customView == null) return
-
-        webView.visibility = View.VISIBLE
-        fullscreenContainer.visibility = View.GONE
-        fullscreenHudText.visibility = View.GONE
-        customView?.let { fullscreenContainer.removeView(it) }
-
-        window.decorView.systemUiVisibility = savedSystemUiVisibility
-        try {
-            requestedOrientation = savedOrientation
-        } catch (_: Exception) {
-        }
-
-        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        updateGestureState()
-
-        customViewCallback?.onCustomViewHidden()
-        customViewCallback = null
-        customView = null
     }
 
     override fun onResume() {
@@ -1494,7 +1895,7 @@ class MainActivity : AppCompatActivity() {
                         )
                     } catch (_: Exception) {
                     }
-                } else if (!devMode) {
+                } else if (!devMode && !NodeService.isRestarting) {
                     pollHealthOnce()
                 }
             }
@@ -1503,6 +1904,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        if (!isInPictureInPictureMode && customView == null) {
+            try {
+                webView.onPause()
+            } catch (_: Exception) {
+            }
+        }
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -1530,7 +1937,7 @@ class MainActivity : AppCompatActivity() {
                         "var v = document.querySelector('video'); if (v) { v.currentTime = Math.max(0, v.currentTime + ($delta)); }",
                         null
                     )
-                    showFullscreenHud(if (delta > 0) "+10s" else "-10s")
+                    showFullscreenHud(if (delta > 0) "Seek +10s" else "Seek -10s")
                     return true
                 }
                 return false
@@ -1548,6 +1955,7 @@ class MainActivity : AppCompatActivity() {
                     startVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
                     false
                 }
+
                 MotionEvent.ACTION_MOVE -> {
                     val dy = startY - event.y
                     val dx = event.x - startX
@@ -1573,23 +1981,31 @@ class MainActivity : AppCompatActivity() {
                         false
                     }
                 }
+
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     val consumed = dragging
                     dragging = false
                     consumed
                 }
+
                 else -> false
             }
         }
     }
 
     private fun showFullscreenHud(text: String) {
+        fullscreenHudText.animate().cancel()
         fullscreenHudText.text = text
+        fullscreenHudText.alpha = 1f
         fullscreenHudText.visibility = View.VISIBLE
         hudHideJob?.cancel()
         hudHideJob = scope.launch {
-            delay(900)
-            fullscreenHudText.visibility = View.GONE
+            delay(850)
+            fullscreenHudText.animate()
+                .alpha(0f)
+                .setDuration(180)
+                .withEndAction { fullscreenHudText.visibility = View.GONE }
+                .start()
         }
     }
 
@@ -1625,9 +2041,10 @@ class MainActivity : AppCompatActivity() {
                         logsOverlayVisible -> { closeLogsOverlay(); return true }
                         verifyOverlayVisible -> { closeVerifyOverlay(); return true }
                         shutdownConfirmVisible -> { hideShutdownConfirm(); return true }
-                        customView != null -> { hideFullscreen(); return true }
+                        customView != null -> { exitFullscreenView(); return true }
                     }
                 }
+
                 event.keyCode == KeyEvent.KEYCODE_F5 ||
                     (event.keyCode == KeyEvent.KEYCODE_R && event.isCtrlPressed) -> {
                     if (webviewEnabled && !verifyOverlayVisible && customView == null) {
@@ -1643,10 +2060,17 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         fileChooserCallback?.onReceiveValue(null)
         fileChooserCallback = null
+        waitJob?.cancel()
+        qrJob?.cancel()
         verifyPollJob?.cancel()
         sleepTimerJob?.cancel()
         hudHideJob?.cancel()
-        NodeService.onStatusChange = null
+        if (NodeService.onStatusChange === statusChangeListener) {
+            NodeService.onStatusChange = null
+        }
+        if (NodeService.onLogLine === logLineListener) {
+            NodeService.onLogLine = null
+        }
         scope.cancel()
         try {
             verifyWebView.stopLoading()

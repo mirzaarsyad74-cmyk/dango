@@ -1,4 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0B1622</color>
+    <!-- Brand / Launcher -->
+    <color name="ic_launcher_background">#0A0A0F</color>
+
+    <!-- Core Surfaces (AnimeReborn Glass) -->
+    <color name="dango_bg">#0A0A0F</color>
+    <color name="dango_bg_scrim">#D9070A12</color>
+    <color name="dango_surface">#111827</color>
+    <color name="dango_surface_elevated">#161D2E</color>
+    <color name="dango_surface_alt">#1C2438</color>
+    <color name="dango_border">#283248</color>
+    <color name="dango_border_focus">#8B5CF6</color>
+
+    <!-- Brand Accent -->
+    <color name="dango_accent">#8B5CF6</color>
+    <color name="dango_accent_pressed">#7C3AED</color>
+    <color name="dango_accent_soft">#268B5CF6</color>
+    <color name="dango_on_accent">#FFFFFF</color>
+
+    <!-- Text Hierarchy (all >= 4.5:1 on dango_bg / dango_surface) -->
+    <color name="dango_text_primary">#F1F5F9</color>
+    <color name="dango_text_secondary">#9FB0C4</color>
+    <color name="dango_text_muted">#7B8FA6</color>
+
+    <!-- Semantic Status -->
+    <color name="dango_success">#22C55E</color>
+    <color name="dango_success_soft">#1F22C55E</color>
+    <color name="dango_warning">#F59E0B</color>
+    <color name="dango_danger">#EF4444</color>
+    <color name="dango_danger_soft">#26EF4444</color>
+    <color name="dango_danger_pressed">#DC2626</color>
+    <color name="dango_on_danger">#FFFFFF</color>
+
+    <!-- Switch / Ripple -->
+    <color name="dango_ripple_light">#24FFFFFF</color>
+    <color name="dango_ripple_dark">#2E07131E</color>
+    <color name="dango_switch_track_off">#2A3A4E</color>
+    <color name="dango_switch_thumb_off">#CBD5E1</color>
 </resources>

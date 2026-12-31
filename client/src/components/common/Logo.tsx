@@ -6,20 +6,15 @@ interface LogoProps {
   collapsed?: boolean
 }
 
-const Logo: React.FC<LogoProps> = ({ className, collapsed }) => (
+const Logo: React.FC<LogoProps> = ({ className }) => (
   <span
     className={className ? `${styles.logo} ${className}` : styles.logo}
     role="img"
     aria-label="dango"
   >
-    <img
-      src="/logo-mascot.png"
-      alt=""
-      aria-hidden="true"
-      draggable={false}
-      className={styles.img}
-    />
-    {!collapsed && <span className={styles.word}>dango</span>}
+    <span className={styles.word}>
+      dan<span className={styles.accent}>go</span>
+    </span>
   </span>
 )
 

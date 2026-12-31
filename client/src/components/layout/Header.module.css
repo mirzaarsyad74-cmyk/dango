@@ -1,15 +1,17 @@
 .header {
   height: var(--header-height);
-  --logo-height: 42px;
-  --header-control-bg: rgba(255, 255, 255, 0.045);
-  --header-control-border: rgba(255, 255, 255, 0.07);
-  --header-btn-bg: rgba(255, 255, 255, 0.045);
+  --logo-height: 38px;
+  --header-control-bg: rgba(255, 255, 255, 0.05);
+  --header-control-border: rgba(255, 255, 255, 0.1);
+  --header-btn-bg: rgba(255, 255, 255, 0.05);
   background: transparent;
   border-bottom: 1px solid transparent;
   position: fixed;
   top: var(--vv-top, 0px);
-  left: 0;
-  right: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: var(--max-width, 520px);
   z-index: var(--z-header);
   display: flex;
   align-items: center;
@@ -22,14 +24,14 @@
 }
 
 .header.hidden {
-  transform: translateY(-100%);
+  transform: translate(-50%, -100%);
 }
 
 .header.scrolled {
-  background-color: rgba(19, 21, 29, 0.85);
+  background-color: var(--header-bg, rgba(11, 22, 34, 0.9));
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--border-primary);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
   --header-btn-bg-hover: rgba(255, 255, 255, 0.1);
 }
@@ -68,7 +70,7 @@
   width: 100%;
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 0 var(--space-8);
+  padding: 0 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -81,16 +83,7 @@
 }
 
 .desktopNav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-left: var(--space-6);
-  padding: 4px 6px;
-  background: var(--header-btn-bg, rgba(255, 255, 255, 0.05));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--header-control-border, rgba(255, 255, 255, 0.08));
-  border-radius: var(--radius-full);
+  display: none !important;
 }
 
 .navLink {
@@ -230,6 +223,7 @@ input.searchInput:focus-visible {
 }
 
 .searchKbd {
+  display: none !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -359,6 +353,43 @@ input.searchInput:focus-visible {
   display: flex;
   flex-direction: column;
   animation: slideIn 0.18s ease-out;
+}
+
+.searchWrapper {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  padding: 0 !important;
+  height: auto !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.searchIconButton,
+.searchIcon,
+.searchInput,
+.profileName {
+  display: none !important;
+}
+
+.searchButton {
+  display: flex !important;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--header-btn-bg, rgba(255, 255, 255, 0.05));
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  border: 1px solid transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.profileBtn {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  justify-content: center;
 }
 
 @media (max-width: 1200px) {
@@ -512,6 +543,43 @@ input.searchInput:focus-visible {
   display: none;
 }
 
+.searchWrapper {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  padding: 0 !important;
+  height: auto !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.searchIconButton,
+.searchIcon,
+.searchInput,
+.profileName {
+  display: none !important;
+}
+
+.searchButton {
+  display: flex !important;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--header-btn-bg, rgba(255, 255, 255, 0.05));
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  border: 1px solid transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.profileBtn {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  justify-content: center;
+}
+
 @media (max-width: 1200px) {
   .searchWrapper {
     background: transparent;
@@ -551,6 +619,7 @@ input.searchInput:focus-visible {
   }
 
   .searchKbd {
+  display: none !important;
     display: none;
   }
 

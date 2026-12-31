@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query'
 import Icon from '../common/Icon'
 import FadeImage from '../common/FadeImage'
 import NotificationBell from './NotificationBell'
-import Logo from '../common/Logo'
 import { useSidebar } from '../../contexts/SidebarContext'
 import { useContentType } from '../../contexts/ContentTypeContext'
 import { hideVirtualKeyboard } from '../../hooks/useVirtualKeyboard'
@@ -331,10 +330,6 @@ const Header: React.FC = () => {
             <button className={styles.hamburgerBtn} onClick={toggleSidebar} aria-label="Menu">
               <Icon name="bars" />
             </button>
-            <Link to="/" className={styles.logo} aria-label="Ani-Web Home">
-              <Logo className={styles.logoFull} />
-              <Logo collapsed className={styles.logoCollapsed} />
-            </Link>
             <nav className={styles.desktopNav} ref={navContainerRef}>
               <span className={styles.navPill} style={pillStyle} aria-hidden="true" />
               <Link

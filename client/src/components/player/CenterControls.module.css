@@ -5,10 +5,10 @@
   transform: translate(-50%, -50%) scale(1);
   display: flex;
   align-items: center;
-  gap: clamp(1rem, 3cqw, 2rem);
+  gap: clamp(1rem, 4cqw, 2.25rem);
   z-index: 10;
   pointer-events: auto;
-  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .centerSkipBtn,
@@ -17,50 +17,61 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  background: rgba(15, 15, 17, 0.18);
-  border: none;
+  background: rgba(11, 22, 34, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-radius: 50%;
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.94);
   cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
   transition:
     background-color 0.15s ease,
+    border-color 0.15s ease,
     color 0.15s ease,
-    transform 0.15s ease;
+    transform 0.12s ease;
 }
 
 .centerSkipBtn > svg,
 .centerPlayPause > svg {
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
 }
 
 .centerSkipBtn {
-  width: clamp(3rem, 6.5cqw, 3.5rem);
-  height: clamp(3rem, 6.5cqw, 3.5rem);
-  font-size: clamp(1.4rem, 2.8cqw, 1.625rem);
+  width: clamp(3rem, 7cqw, 3.6rem);
+  height: clamp(3rem, 7cqw, 3.6rem);
+  font-size: clamp(1.25rem, 2.8cqw, 1.55rem);
 }
 
 .centerPlayPause {
-  background: rgba(15, 15, 17, 0.24);
-  color: white;
-  width: clamp(3.5rem, 8cqw, 4.75rem);
-  height: clamp(3.5rem, 8cqw, 4.75rem);
-  font-size: clamp(1.5rem, 3.4cqw, 1.875rem);
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.82), rgba(236, 72, 153, 0.82));
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  box-shadow:
+    0 0 22px rgba(139, 92, 246, 0.5),
+    0 0 10px rgba(236, 72, 153, 0.35);
+  color: #ffffff;
+  width: clamp(3.75rem, 9cqw, 5rem);
+  height: clamp(3.75rem, 9cqw, 5rem);
+  font-size: clamp(1.5rem, 3.5cqw, 1.9rem);
 }
 
 @media (hover: hover) {
   .centerSkipBtn:hover:enabled {
-    background: rgba(15, 15, 17, 0.26);
+    background: rgba(17, 24, 39, 0.82);
+    border-color: rgba(255, 255, 255, 0.3);
     color: white;
   }
 
   .centerPlayPause:hover:enabled {
-    background: rgba(15, 15, 17, 0.32);
+    background: color-mix(in srgb, var(--accent) 42%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 90%, transparent);
   }
 }
 
 .centerSkipBtn:active:enabled,
 .centerPlayPause:active:enabled {
-  transform: scale(0.96);
+  transform: scale(0.92);
 }
 
 .centerSkipBtn:focus-visible,
@@ -73,6 +84,22 @@
 .centerPlayPause:disabled {
   color: rgba(255, 255, 255, 0.45);
   cursor: default;
+}
+
+@media (max-width: 640px) {
+  .centerControls {
+    gap: 1.5rem;
+  }
+
+  .centerSkipBtn {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .centerPlayPause {
+    width: 4rem;
+    height: 4rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

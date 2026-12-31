@@ -2,159 +2,364 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0B1622"
-    android:fitsSystemWindows="true"
-    android:fillViewport="true">
+    android:background="@color/dango_bg"
+    android:fillViewport="true"
+    android:fitsSystemWindows="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="32dp"
-        android:gravity="center_horizontal">
+        android:paddingHorizontal="20dp"
+        android:paddingTop="36dp"
+        android:paddingBottom="28dp">
+
+        <!-- Hero Brand Header -->
+        <ImageView
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:contentDescription="dango logo"
+            android:src="@drawable/ic_dango_mark" />
 
         <TextView
             android:id="@+id/statusTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="48dp"
+            android:layout_marginTop="14dp"
+            android:letterSpacing="-0.02"
             android:text="dango"
-            android:textColor="#EDF1F5"
-            android:textSize="30sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.02"
-            android:layout_marginBottom="4dp" />
+            android:textColor="@color/dango_text_primary"
+            android:textSize="32sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/statusSubtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Anime streaming"
-            android:textColor="#9FADBD"
-            android:textSize="14sp"
-            android:layout_marginBottom="8dp" />
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="Local-first anime &amp; media hub"
+            android:textColor="@color/dango_text_secondary"
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/versionText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#3DB4F2"
-            android:textSize="13sp"
-            android:visibility="gone"
-            android:layout_marginBottom="24dp" />
-
-        <EditText
-            android:id="@+id/devServerUrlInput"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:background="@drawable/bg_anilist_card"
-            android:hint="Dev server URL"
-            android:paddingHorizontal="14dp"
-            android:textColor="#EDF1F5"
-            android:textColorHint="#64748B"
-            android:inputType="textUri"
-            android:visibility="gone"
-            android:layout_marginBottom="12dp" />
-
-        <Button
-            android:id="@+id/updateBtn"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:text="Update"
-            android:textAllCaps="false"
-            android:textStyle="bold"
-            android:textColor="#0B1622"
-            android:textSize="15sp"
-            android:backgroundTint="#3DB4F2"
-            android:visibility="gone"
-            android:layout_marginBottom="12dp" />
-
-        <Button
-            android:id="@+id/appUpdateBtn"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:text="Update app"
-            android:textAllCaps="false"
-            android:textStyle="bold"
-            android:textColor="#EDF1F5"
-            android:textSize="15sp"
-            android:backgroundTint="#1E2C3E"
-            android:visibility="gone"
-            android:layout_marginBottom="12dp" />
-
-        <Button
-            android:id="@+id/launchBtn"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:text="Launch"
-            android:textAllCaps="false"
-            android:textStyle="bold"
-            android:textColor="#0B1622"
-            android:textSize="15sp"
-            android:backgroundTint="#3DB4F2"
-            android:visibility="gone"
-            android:layout_marginBottom="16dp" />
-
-        <Switch
-            android:id="@+id/browserSwitch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_anilist_card"
-            android:padding="14dp"
-            android:text="Built-in browser"
-            android:textColor="#EDF1F5"
-            android:textSize="14sp"
-            android:checked="true"
-            android:visibility="gone"
-            android:layout_marginBottom="16dp" />
-
-        <TextView
-            android:id="@+id/swipeHintText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Swipe from the left or right edge inside dango to open server options or shut down."
-            android:textColor="#9FADBD"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_badge_accent"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="5dp"
+            android:textColor="@color/dango_accent"
             android:textSize="12sp"
-            android:gravity="center"
-            android:visibility="gone"
-            android:layout_marginBottom="24dp" />
+            android:textStyle="bold"
+            android:visibility="gone" />
 
-        <ProgressBar
-            android:id="@+id/progressBar"
-            style="?android:attr/progressBarStyle"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:indeterminate="true"
-            android:indeterminateTint="#3DB4F2"
-            android:visibility="gone"
-            android:layout_marginBottom="8dp" />
-
-        <TextView
-            android:id="@+id/progressText"
+        <!-- Primary Action Card -->
+        <LinearLayout
+            android:id="@+id/actionCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:textColor="#3DB4F2"
-            android:textSize="13sp"
-            android:visibility="gone"
-            android:layout_marginBottom="12dp" />
+            android:layout_marginTop="28dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
 
-        <ScrollView
-            android:id="@+id/logScroll"
+            <TextView
+                android:id="@+id/devServerLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="Dev Server URL"
+                android:textColor="@color/dango_text_secondary"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <EditText
+                android:id="@+id/devServerUrlInput"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_input"
+                android:hint="http://127.0.0.1:5173"
+                android:imeOptions="actionDone"
+                android:importantForAutofill="no"
+                android:inputType="textUri"
+                android:paddingHorizontal="14dp"
+                android:singleLine="true"
+                android:textColor="@color/dango_text_primary"
+                android:textColorHint="@color/dango_text_muted"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/updateBtn"
+                style="@style/DangoButtonPrimary"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginBottom="10dp"
+                android:text="Update"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/appUpdateBtn"
+                style="@style/DangoButtonSecondary"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginBottom="10dp"
+                android:text="Update app"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/launchBtn"
+                style="@style/DangoButtonPrimary"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:text="Launch"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/retryBtn"
+                style="@style/DangoButtonPrimary"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="Retry"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Preferences Card -->
+        <LinearLayout
+            android:id="@+id/prefsCard"
             android:layout_width="match_parent"
-            android:layout_height="300dp"
-            android:background="@drawable/bg_anilist_card"
-            android:padding="14dp"
-            android:visibility="gone"
-            android:fadeScrollbars="false">
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="6dp"
+            android:visibility="gone">
 
             <LinearLayout
-                android:id="@+id/logContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:gravity="center_vertical"
+                android:minHeight="56dp"
+                android:orientation="horizontal">
 
-        </ScrollView>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Built-in browser"
+                        android:textColor="@color/dango_text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Off runs headless server mode for LAN"
+                        android:textColor="@color/dango_text_muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/browserSwitch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:contentDescription="Built-in browser"
+                    android:thumbTint="@color/dango_text_primary"
+                    android:trackTint="@color/dango_accent" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/dango_border" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="56dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Cyan theme override"
+                        android:textColor="@color/dango_text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Off uses built-in purple/pink Glass theme"
+                        android:textColor="@color/dango_text_muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/setupAnilistSwitch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="false"
+                    android:contentDescription="AniList dark theme"
+                    android:thumbTint="@color/dango_text_primary"
+                    android:trackTint="@color/dango_accent" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Hint Strip -->
+        <LinearLayout
+            android:id="@+id/swipeHintContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="12dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_action_swipe" />
+
+            <TextView
+                android:id="@+id/swipeHintText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:lineSpacingExtra="2dp"
+                android:text="Swipe from either screen edge inside dango to open quick controls, sleep timer, logs, or shut down."
+                android:textColor="@color/dango_text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Loading / Progress Card -->
+        <LinearLayout
+            android:id="@+id/progressCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:background="@drawable/bg_card"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="20dp"
+            android:visibility="gone">
+
+            <ProgressBar
+                android:id="@+id/progressBar"
+                style="?android:attr/progressBarStyle"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:indeterminate="true"
+                android:indeterminateTint="@color/dango_accent" />
+
+            <TextView
+                android:id="@+id/progressText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:textColor="@color/dango_accent"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Installer Log Card -->
+        <LinearLayout
+            android:id="@+id/logCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_action_logs" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="Install output"
+                    android:textColor="@color/dango_text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <ImageButton
+                    android:id="@+id/copySetupLogBtn"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/btn_icon_surface"
+                    android:contentDescription="Copy install log"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_action_copy" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/dango_border" />
+
+            <ScrollView
+                android:id="@+id/logScroll"
+                android:layout_width="match_parent"
+                android:layout_height="260dp"
+                android:fadeScrollbars="false"
+                android:padding="12dp">
+
+                <TextView
+                    android:id="@+id/logOutputText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="@color/dango_text_secondary"
+                    android:textIsSelectable="true"
+                    android:textSize="11sp" />
+            </ScrollView>
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>

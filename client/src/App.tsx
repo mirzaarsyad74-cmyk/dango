@@ -4,6 +4,7 @@ import toast from 'react-hot-toast'
 import Header from './components/layout/Header'
 import Sidebar from './components/layout/Sidebar'
 import Footer from './components/layout/Footer'
+import BottomNav from './components/layout/BottomNav'
 import { useDiscordPageStatus } from './hooks/useDiscordRPC'
 import { useDangoAnimation } from './hooks/useDangoAnimation'
 import { useLocalStorage } from './hooks/useLocalStorage'
@@ -300,6 +301,7 @@ function App() {
         </ErrorBoundary>
       </main>
       <Footer />
+      <BottomNav />
       {virtualKeyboard.isVisible && (
         <Suspense fallback={null}>
           <VirtualKeyboard

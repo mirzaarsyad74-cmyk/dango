@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Skewer -->
+    <path
+        android:pathData="M11,37L38,10"
+        android:strokeColor="#64748B"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.8" />
+    <!-- Top dango (accent cyan) -->
+    <path
+        android:fillColor="#3DB4F2"
+        android:pathData="M31,17m-6.5,0a6.5,6.5 0,1 1,13 0a6.5,6.5 0,1 1,-13 0" />
+    <!-- Middle dango (bright ice) -->
+    <path
+        android:fillColor="#F1F5F9"
+        android:pathData="M24,24m-6.5,0a6.5,6.5 0,1 1,13 0a6.5,6.5 0,1 1,-13 0" />
+    <!-- Bottom dango (soft mint) -->
+    <path
+        android:fillColor="#7DD3FC"
+        android:pathData="M17,31m-6.5,0a6.5,6.5 0,1 1,13 0a6.5,6.5 0,1 1,-13 0" />
+</vector>

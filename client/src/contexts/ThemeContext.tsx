@@ -23,7 +23,7 @@ export const THEMES: {
   label: string
   color: string
 }[] = [
-  { id: 'taro', label: 'Taro', color: '#7d6df0' },
+  { id: 'taro', label: 'Glass', color: '#8b5cf6' },
   { id: 'sakura', label: 'Sakura', color: '#e0b0e0' },
   { id: 'matcha', label: 'Matcha', color: '#8fcf7a' },
   { id: 'mitarashi', label: 'Mitarashi', color: '#d9a05b' },

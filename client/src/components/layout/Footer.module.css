@@ -1,54 +1,52 @@
 .footer {
   width: 100%;
+  max-width: var(--max-width, 520px);
   position: relative;
   z-index: 2;
-  padding: 0 var(--space-8) var(--space-8);
+  padding: 12px 16px calc(var(--bottom-nav-height, 68px) + env(safe-area-inset-bottom, 0px) + 18px);
   overflow: visible;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  margin-top: auto;
-  background: linear-gradient(180deg, rgba(10, 10, 12, 0.6) 0%, rgba(5, 5, 7, 0.95) 100%);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  margin: auto auto 0;
+  background: transparent;
   color: var(--text-tertiary);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
 }
 
 .footerInner {
   width: 100%;
-  max-width: var(--max-width);
   margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: start;
-  gap: var(--space-12);
-  padding-bottom: var(--space-8);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-primary);
 }
 
 .brandSection {
   grid-column: 1;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
+  align-items: center;
+  text-align: center;
   max-width: 320px;
   position: relative;
-  padding-top: 0px;
-  margin-top: -30px;
+  padding-top: 0;
+  margin-top: 0;
 }
 
 .logoRow {
   display: flex;
   align-items: center;
-  gap: 14px;
-  --logo-height: 60px;
+  justify-content: center;
+  gap: 10px;
+  --logo-height: 40px;
 }
 
 .logoRow a {
-  display: flex;
-  align-items: flex-end;
-  height: calc(var(--logo-height) * 1.9);
-  margin-top: calc(var(--logo-height) * -0.9);
+  display: inline-flex;
+  align-items: center;
+  height: auto;
+  margin-top: 0;
 }
 
 .logoText {
@@ -96,11 +94,7 @@
 }
 
 .linksGrid {
-  grid-column: 2;
-  display: flex;
-  gap: var(--space-8);
-  justify-content: flex-end;
-  padding-top: var(--space-8);
+  display: none;
 }
 
 .linkColumn {

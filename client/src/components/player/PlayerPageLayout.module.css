@@ -1,32 +1,18 @@
 .playerPageLayout {
-  display: grid;
-  grid-template-columns: 320px 1fr;
-  gap: 2.5rem;
-  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0 0 1.5rem;
   width: 100%;
-  max-width: 1800px;
+  max-width: var(--max-width, 520px);
   margin: 0 auto;
-  align-items: start;
   min-height: calc(100vh - var(--header-height));
   background-color: transparent;
-  animation: fadeIn 0.8s var(--ease-smooth);
-}
-
-.playerPageLayout.noSidebar {
-  grid-template-columns: minmax(0, 1fr);
+  animation: fadeIn 0.4s var(--ease-smooth);
 }
 
 .episodeSidebar {
-  background: var(--glass-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  overflow: visible;
-  display: flex;
-  flex-direction: column;
-  box-shadow: var(--glass-shadow);
-  animation: slideUpIn 0.8s var(--ease-smooth);
+  display: none;
 }
 
 .playerMain {
@@ -41,16 +27,14 @@
   width: 100%;
   padding-top: 56.25%; /* 16:9 Aspect Ratio */
   background-color: #000;
-  border-radius: 0;
-  /* overflow: clip keeps children square without creating a scroll container.
-     isolation forces a stacking context so Firefox (esp. mobile, where <video> /
-     <canvas> / <iframe> decode to their own compositor surface) clips children
-     to the box instead of painting over it. */
+  border-radius: 16px;
   overflow: clip;
   isolation: isolate;
   position: relative;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 10px 40px rgba(0, 0, 0, 0.6),
+    0 0 50px -10px rgba(139, 92, 246, 0.35);
+  border: 1px solid rgba(139, 92, 246, 0.3);
 }
 
 .playerInfoHeader {
@@ -205,8 +189,8 @@
 
 @media (max-width: 768px) {
   .playerPageLayout {
-    padding: 1rem;
-    gap: 1.5rem;
+    padding: 0 0.75rem 1.25rem;
+    gap: 1rem;
   }
 
   .episodeSidebar {
@@ -214,31 +198,36 @@
   }
 
   .playerMain {
-    gap: 1.5rem;
+    gap: 1rem;
   }
 
   .videoPlayerWrapper {
+    margin-inline: -0.75rem;
+    width: calc(100% + 1.5rem);
     border-radius: 0;
+    border-left: none;
+    border-right: none;
   }
 
   .playerInfoContainer {
-    border-radius: var(--radius-xl);
-    padding: 1.5rem;
+    border-radius: var(--radius-md);
+    padding: 1rem;
   }
 
   .playerInfoHeader {
     flex-direction: row;
     align-items: flex-start;
     text-align: left;
-    gap: 1.5rem;
+    gap: 1rem;
   }
 
   .videoTitleSection h1 {
-    font-size: 1.75rem;
+    font-size: 1.35rem;
   }
 
   .playerAnimeCard {
-    width: 100px;
+    width: 88px;
+    border-radius: var(--radius-sm);
   }
 }
 

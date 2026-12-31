@@ -221,6 +221,11 @@ const PlayerControls: React.FC<PlayerControlsProps> = ({
       onTheaterModeToggle={onTheaterModeToggle}
       settingsBtnRef={settingsBtnRef}
       timeDisplayRef={timeDisplayRef}
+      streamUrl={selectedLink?.link}
+      streamHeaders={selectedLink?.headers}
+      selectedSource={selectedSource}
+      videoSources={videoSources}
+      downloadTitle={episodeNumber ? `${animeTitle} - EP ${episodeNumber}` : animeTitle}
     />
   )
 

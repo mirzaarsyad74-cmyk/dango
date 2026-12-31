@@ -12,7 +12,7 @@
   flex-direction: column;
   overflow-y: auto;
   transform: translateX(-100%);
-  background-color: rgba(10, 10, 12, 0.95);
+  background-color: color-mix(in srgb, var(--bg-primary) 96%, transparent);
   color: var(--text-primary);
   border-right: 1px solid var(--border-primary);
 }

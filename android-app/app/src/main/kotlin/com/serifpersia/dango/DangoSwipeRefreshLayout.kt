@@ -18,6 +18,8 @@ class DangoSwipeRefreshLayout @JvmOverloads constructor(
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (!isEnabled) return false
+
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = ev.x
@@ -30,7 +32,7 @@ class DangoSwipeRefreshLayout @JvmOverloads constructor(
                 if (dy > touchSlop && abs(dy) > abs(dx) * diagonalRatio) {
                     return super.onInterceptTouchEvent(ev)
                 }
-                if (abs(dx) > abs(dy) * diagonalRatio) {
+                if (abs(dx) > abs(dy) * diagonalRatio || dy < -touchSlop) {
                     return false
                 }
             }

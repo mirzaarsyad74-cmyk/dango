@@ -1,27 +1,15 @@
 .logo {
-  height: var(--logo-height, 75px);
+  height: var(--logo-height, 42px);
   display: inline-flex;
   align-items: center;
-  gap: calc(var(--logo-height, 75px) * 0.18);
   overflow: visible;
-  flex-shrink: 0;
-}
-
-.img {
-  height: calc(var(--logo-height, 75px) * var(--logo-scale, 1.9));
-  width: auto;
-  display: block;
-  object-fit: contain;
-  user-select: none;
-  align-self: flex-end;
-  margin-bottom: calc(var(--logo-height, 75px) * var(--logo-drop, -0.7));
   flex-shrink: 0;
 }
 
 .word {
   font-family: var(--font-family);
-  font-size: calc(var(--logo-height, 75px) * 0.68);
-  font-weight: 700;
+  font-size: calc(var(--logo-height, 42px) * 0.56);
+  font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1;
   color: var(--text-primary);
@@ -30,6 +18,14 @@
   flex-shrink: 0;
 }
 
+.accent {
+  background: var(--neon-brand, linear-gradient(135deg, #8b5cf6 0%, #ec4899 50%, #38bdf8 100%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 .logo:hover .word {
-  color: var(--accent);
+  color: var(--text-primary);
+  opacity: 0.9;
 }

@@ -1,16 +1,19 @@
 :root {
-  /* ===== COLOR: ACCENT - Taro ===== */
-  --accent: #6d5dfc;
-  --logo-ink: #140f15;
-  --accent-light: #897cff;
-  --accent-lighter: #b3a8ff;
-  --accent-dark: #5646db;
+  /* ===== COLOR: ACCENT - AnimeReborn Neon (Lovable AI Palette) ===== */
+  --accent: #8b5cf6;
+  --logo-ink: #ffffff;
+  --accent-light: #a78bfa;
+  --accent-lighter: #c4b5fd;
+  --accent-dark: #7c3aed;
+  --accent-secondary: #ec4899;
+  --neon-sky: #38bdf8;
+  --neon-brand: linear-gradient(135deg, #8b5cf6 0%, #ec4899 50%, #38bdf8 100%);
   --accent-text: #ffffff;
-  --accent-subtle: rgba(109, 93, 252, 0.12);
-  --accent-glow: rgba(109, 93, 252, 0.18);
-  --accent-h: 245;
-  --accent-s: 96%;
-  --accent-l: 68%;
+  --accent-subtle: rgba(139, 92, 246, 0.16);
+  --accent-glow: rgba(139, 92, 246, 0.42);
+  --accent-h: 258;
+  --accent-s: 90%;
+  --accent-l: 66%;
 
   /* ===== COLOR: SEMANTIC ===== */
   --color-danger: #ef4444;
@@ -36,52 +39,52 @@
   --accent-blue: hsl(var(--secondary-h), var(--secondary-s), var(--secondary-l));
   --accent-blue-light: hsl(var(--secondary-h), var(--secondary-s), 70%);
 
-  /* ===== COLOR: NEUTRAL - Obsidian ===== */
-  --bg-main: #0c0d12;
-  --bg-primary: #13151d;
-  --bg-secondary: #13151d;
-  --bg-tertiary: #191c27;
-  --bg-elevated: #202433;
-  --header-bg: rgba(12, 13, 18, 0.85);
+  /* ===== COLOR: NEUTRAL - AnimeReborn Exact Surface Ramp ===== */
+  --bg-main: #0a0a0f;
+  --bg-primary: #0f1117;
+  --bg-secondary: #151822;
+  --bg-tertiary: rgba(17, 24, 39, 0.72);
+  --bg-elevated: #1c202b;
+  --header-bg: rgba(15, 20, 32, 0.88);
 
   --text-primary: #ffffff;
-  --text-secondary: #b4b4bd;
-  --text-tertiary: #8f8f98;
-  --text-muted: #b4b4bd;
+  --text-secondary: #94a3b8;
+  --text-tertiary: #64748b;
+  --text-muted: #94a3b8;
 
   /* ===== COLOR: BORDER ===== */
   --border-primary: rgba(255, 255, 255, 0.08);
   --border-secondary: rgba(255, 255, 255, 0.12);
-  --border-accent: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.3);
+  --border-accent: rgba(139, 92, 246, 0.42);
   --border: var(--border-primary);
 
   /* Controls: arrow buttons, section dropdowns, collapse toggles */
-  --control-border: #4b5570;
-  --control-border-hover: #647093;
+  --control-border: rgba(255, 255, 255, 0.12);
+  --control-border-hover: rgba(139, 92, 246, 0.55);
   --control-text: #ffffff;
 
   /* ===== COMPONENT TOKENS ===== */
-  --card-radius: var(--radius-lg);
+  --card-radius: 18px;
   --border-light: var(--border-secondary);
   --danger-color: var(--color-danger);
 
   /* ===== SHADOW TOKENS ===== */
-  --shadow-input-focus: 0 0 0 2px var(--accent-subtle);
-  --shadow-focus: 0 0 0 2px var(--accent-subtle);
+  --shadow-input-focus: 0 0 0 2px rgba(139, 92, 246, 0.3);
+  --shadow-focus: 0 0 0 2px rgba(139, 92, 246, 0.38);
 
   /* ===== COLOR: GLASS ===== */
-  --glass-bg: rgba(20, 20, 22, 0.95);
-  --glass-border: var(--border-primary);
-  --glass-highlight: rgba(255, 255, 255, 0.05);
-  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.36);
-  --bg-hover: rgba(255, 255, 255, 0.08);
-  --bg-hover-strong: rgba(255, 255, 255, 0.1);
-  --bg-overlay: rgba(0, 0, 0, 0.55);
-  --bg-overlay-strong: rgba(0, 0, 0, 0.6);
-  --bg-overlay-heavy: rgba(0, 0, 0, 0.7);
-  --bg-scrim: rgba(10, 10, 12, 0.55);
-  --bg-scrim-strong: rgba(10, 10, 12, 0.8);
-  --bg-dark: #0a0a0c;
+  --glass-bg: rgba(17, 24, 39, 0.65);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+  --bg-hover: rgba(139, 92, 246, 0.14);
+  --bg-hover-strong: rgba(139, 92, 246, 0.2);
+  --bg-overlay: rgba(5, 8, 16, 0.64);
+  --bg-overlay-strong: rgba(5, 8, 16, 0.76);
+  --bg-overlay-heavy: rgba(5, 8, 16, 0.88);
+  --bg-scrim: rgba(11, 15, 25, 0.68);
+  --bg-scrim-strong: rgba(11, 15, 25, 0.88);
+  --bg-dark: #070a12;
   --bg-black: #000000;
   --border-strong: rgba(255, 255, 255, 0.14);
   --track-bg: rgba(255, 255, 255, 0.1);
@@ -183,9 +186,10 @@
   --z-toast: 800;
   --z-overlay: 900;
 
-  /* ===== LAYOUT ===== */
-  --header-height: 80px;
-  --max-width: 1600px;
+  /* ===== LAYOUT (Mobile-Only App Shell) ===== */
+  --header-height: 64px;
+  --bottom-nav-height: 68px;
+  --max-width: 520px;
   --sidebar-width: 280px;
 
   /* ===== ANIMATION ===== */
@@ -203,14 +207,14 @@
 
   /* ===== TV / SPATIAL NAVIGATION TOKENS ===== */
   --focus-ring-color: var(--accent-light);
-  --focus-ring-glow: 0 0 0 3px rgba(109, 93, 252, 0.35);
+  --focus-ring-glow: 0 0 0 3px rgba(139, 92, 246, 0.4);
   --focus-scale: scale(1.05);
 }
 
 @media (min-width: 1920px) {
   :root {
-    --font-size-base: 1.125rem;
-    --max-width: 2000px;
+    --font-size-base: 1rem;
+    --max-width: 520px;
   }
 }
 
